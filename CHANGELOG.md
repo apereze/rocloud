@@ -56,6 +56,16 @@ All notable changes to this project are documented here. The format follows
   search circle does not reach the band); `true` in `legacy_v23`.
 - V3c measured and adopted: Rp +25 km on average (Alex 2010 +41.5 km, 22 of 32
   fixes; John 2024 +6.2 km, the 8 fixes whose circle ends just north of 10°N).
+- Balance of V1-V3c against `legacy_v23` at the top of `docs/v3/impacts.md`:
+  Rp +11.6 km on average but 50 km per fix in absolute value; northern radii
+  shrink, southern radii grow.
+- Option `segmentation.polygons` (V4): `opencv_raw` (2.3, contour as traced),
+  `make_valid` (the contour repaired at once with `shapely.make_valid`,
+  structure method) and `pixel_edges` (outline of the cloud pixels with
+  `rasterio.features.shapes`, valid by construction; needs `ir.grid: file`).
+  New dependency `rasterio`; shapely >= 2.1. `rocloud.config` checks option
+  combinations (`COMPATIBLE`). `scripts/count_invalid_polygons.py` counts the
+  invalid contours per fix and whether the ITCZ cut repairs them.
 
 Planned:
 

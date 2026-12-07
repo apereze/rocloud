@@ -6,7 +6,8 @@ into the cloud polygons that ROCLOUD measures, in the order of ROCLOUD 2.3
 
 1. cloud mask: Tb - 273.15 <= threshold (°C), missing pixels as background;
 2. external contours of the mask with OpenCV (at least ``min_contour_points``);
-3. contour pixels to longitude/latitude (``ir.grid``) and polygons;
+3. contour pixels to longitude/latitude (``ir.grid``) and polygons
+   (``segmentation.polygons``, see below);
 4. polygons that intersect the search circle of radius ``r_out``;
 5. ITCZ cut (``rocloud.itcz``), split of multipolygons, intersection test again;
 6. geodesic area (WGS84) and polygons of at least ``min_area_km2``;
@@ -16,8 +17,22 @@ into the cloud polygons that ROCLOUD measures, in the order of ROCLOUD 2.3
    centre (``search.keep_center_cloud``). 2.3 counts a cloud as soon as it
    touches the circle; a cloud that is kept still counts whole.
 
-OpenCV is kept on purpose: another contour tracer would move the vertices and
-therefore the radii.
+How the polygons are built (``segmentation.polygons``):
+
+- ``opencv_raw`` (2.3): the OpenCV contour, through the centres of the edge
+  pixels, as it comes. Where a cloud is joined only through a corner pixel the
+  contour runs twice along the same segment and the polygon is invalid. 2.3 (and
+  ``itcz.cut``) repairs such polygons with ``buffer(0)`` only when an ITCZ cut
+  applies; the result of that repair depends on the GEOS version (zero-area
+  spikes kept or dropped).
+- ``make_valid`` (v3 candidate): the same contour, repaired at once with
+  ``shapely.make_valid(method="structure")``; collapsed spikes are dropped and
+  a cloud joined through a corner becomes two polygons touching at a point.
+- ``pixel_edges`` (v3 candidate): the outline of the cloud pixels themselves
+  (``rasterio.features.shapes``, edge connectivity), holes filled as with the
+  external contours of OpenCV. Valid by construction and half a pixel
+  (about 2 km) further out than the contour through the pixel centres. Needs
+  ``ir.grid: file`` (a regular grid) and ignores ``min_contour_points``.
 """
 
 from __future__ import annotations
@@ -56,6 +71,72 @@ def find_contours(mask, min_points: int) -> list:
                              cv2.CHAIN_APPROX_SIMPLE)[-2]
     return [c.reshape(-1, 2).astype(np.float64) for c in found
             if len(c) >= min_points]
+
+
+def valid_parts(geoms) -> np.ndarray:
+    """Valid polygons of ``geoms`` (``make_valid``, structure method).
+
+    Zero-area spikes and collapsed contours disappear; a polygon whose parts
+    touch only at a point is split into those parts.
+    """
+    geoms = np.asarray(geoms, dtype=object)
+    if len(geoms) == 0:
+        return geoms
+    fixed = shapely.make_valid(geoms, method="structure", keep_collapsed=False)
+    parts = shapely.get_parts(fixed)
+    keep = (shapely.get_type_id(parts) == 3) & ~shapely.is_empty(parts)
+    return parts[keep]
+
+
+def _regular_step(x, name: str) -> float:
+    """Spacing of a regular 1-D coordinate; ValueError if it is not regular."""
+    x = np.asarray(x, dtype=np.float64)
+    if x.size < 2:
+        raise ValueError(f"{name}: at least two coordinates are needed")
+    step = (x[-1] - x[0]) / (x.size - 1)
+    if not np.allclose(np.diff(x), step, rtol=1e-3, atol=0.0):
+        raise ValueError(f"{name} is not a regular grid; pixel_edges needs one")
+    return float(step)
+
+
+def pixel_edge_polygons(mask, lon, lat) -> np.ndarray:
+    """Outlines of the groups of cloud pixels connected through their edges.
+
+    Vertices lie on the pixel corners of the regular grid ``lon`` x ``lat``
+    (pixel centres). Holes are filled and polygons lying inside another one
+    (cloud inside a clear hole of a larger cloud) are dropped, as with the
+    external contours of OpenCV.
+    """
+    from rasterio import features
+    from rasterio.transform import Affine
+
+    dx, dy = _regular_step(lon, "lon"), _regular_step(lat, "lat")
+    transform = Affine(dx, 0.0, float(lon[0]) - dx / 2,
+                       0.0, dy, float(lat[0]) - dy / 2)
+    mask = np.ascontiguousarray(mask, dtype=bool)
+    shells = [Polygon(geom["coordinates"][0]) for geom, _ in features.shapes(
+        mask.astype(np.uint8), mask=mask, connectivity=4, transform=transform)]
+    geoms = np.array(shells, dtype=object)
+    if len(geoms) == 0:
+        return geoms
+    if not shapely.is_valid(geoms).all():   # safety net; not expected
+        geoms = valid_parts(geoms)
+    inner, outer = shapely.STRtree(geoms).query(geoms, predicate="within")
+    drop = np.zeros(len(geoms), dtype=bool)
+    drop[inner[inner != outer]] = True
+    return geoms[~drop]
+
+
+def contour_polygons(mask, cfg: dict, lat=None, lon=None) -> np.ndarray:
+    """Cloud polygons of the mask in longitude/latitude (``segmentation.polygons``)."""
+    seg = cfg["segmentation"]
+    method = seg.get("polygons", "opencv_raw")
+    if method == "pixel_edges":
+        return pixel_edge_polygons(mask, lon, lat)
+    contours = find_contours(mask, seg["min_contour_points"])
+    geoms = np.array([Polygon(pixel_to_lonlat(c, cfg, lat, lon)) for c in contours],
+                     dtype=object)
+    return valid_parts(geoms) if method == "make_valid" else geoms
 
 
 def pixel_to_lonlat(xy, cfg: dict, lat=None, lon=None):
@@ -171,10 +252,7 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float, cfg: dict,
     seg = cfg["segmentation"]
     mask = cloud_mask(tb.values, seg["tb_threshold_c"],
                       seg["drop_coldest_when_complete"])
-    contours = find_contours(mask, seg["min_contour_points"])
-    lat_px, lon_px = tb["lat"].values, tb["lon"].values
-    geoms = np.array([Polygon(pixel_to_lonlat(c, cfg, lat_px, lon_px))
-                      for c in contours], dtype=object)
+    geoms = contour_polygons(mask, cfg, tb["lat"].values, tb["lon"].values)
     circle, extent = search_circle(lon, lat, r_out_km, cfg)
     stages.update(contours=geoms, circle=circle, extent=extent,
                   itcz_mask=itcz.itcz_mask(lon, lat, extent, circle, cfg)

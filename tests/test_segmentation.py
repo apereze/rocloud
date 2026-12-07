@@ -8,7 +8,7 @@ import pytest
 import shapely
 import xarray as xr
 
-from rocloud import itcz, mergir, segmentation
+from rocloud import geodesy, itcz, mergir, segmentation
 from rocloud.config import REPO_ROOT, deep_merge, load_config
 from rocloud.tracks import read_pa21
 
@@ -55,6 +55,74 @@ def test_disk_gives_one_polygon_of_expected_area():
     # disk of radius 40 pixels (~162 km): about 8.2e4 km2; the contour runs
     # through the centres of the edge pixels, so slightly less
     assert 7.5e4 < out["area_km2"].iloc[0] < 8.4e4
+
+
+STEP = 0.0364
+# image coordinates, no ITCZ cut: isolates how the polygons are built (V4)
+V4_CFG = deep_merge(CFG, {"ir": {"grid": "file"}, "itcz": {"enabled": False},
+                          "segmentation": {"min_contour_points": 4}})
+
+
+def _image(cloud):
+    """Tb (200 K cloud, 290 K clear) on a regular grid from 130°W, 0°N."""
+    ny, nx = cloud.shape
+    tb = xr.DataArray(np.where(cloud, 200.0, 290.0).astype(np.float32),
+                      dims=("lat", "lon"),
+                      coords={"lat": np.arange(ny) * STEP,
+                              "lon": -130 + np.arange(nx) * STEP})
+    tb[0, 0] = np.nan   # not a complete image: issue 9 does not apply
+    return tb
+
+
+def _clouds(cloud, method, col, row):
+    cfg = deep_merge(V4_CFG, {"segmentation": {"polygons": method}})
+    return segmentation.cloud_polygons(_image(cloud), -130 + col * STEP, row * STEP,
+                                       300.0, cfg)
+
+
+def test_pixel_edges_area_is_the_area_of_the_pixels():
+    yy, xx = np.mgrid[0:200, 0:300]
+    cloud = (xx - 150) ** 2 + (yy - 100) ** 2 <= 40**2
+    raw = _clouds(cloud, "opencv_raw", 150, 100)
+    fixed = _clouds(cloud, "make_valid", 150, 100)
+    edges = _clouds(cloud, "pixel_edges", 150, 100)
+    assert len(raw) == len(fixed) == len(edges) == 1
+    assert shapely.is_valid(np.array(edges.geometry)).all()
+    # a valid contour is not changed by make_valid
+    assert fixed["area_km2"].iloc[0] == pytest.approx(raw["area_km2"].iloc[0])
+    lon0, lat0 = -130 + 150 * STEP, 100 * STEP
+    pixel = geodesy.area_km2(np.array([shapely.box(lon0, lat0, lon0 + STEP,
+                                                   lat0 + STEP)]))[0]
+    assert edges["area_km2"].iloc[0] == pytest.approx(cloud.sum() * pixel, rel=5e-3)
+    # the contour runs through the centres of the edge pixels: half a pixel inside
+    assert raw["area_km2"].iloc[0] < edges["area_km2"].iloc[0]
+
+
+def test_cloud_joined_through_a_corner():
+    cloud = np.zeros((150, 150), dtype=bool)
+    cloud[50:70, 50:70] = True      # two 20 x 20 squares that share
+    cloud[70:90, 70:90] = True      # only the corner of pixels (69,69)-(70,70)
+    raw = _clouds(cloud, "opencv_raw", 70, 70)
+    # 2.3: one invalid polygon
+    assert len(raw) == 1 and not raw.geometry.iloc[0].is_valid
+    for method in ("make_valid", "pixel_edges"):
+        out = _clouds(cloud, method, 70, 70)
+        assert len(out) == 2, method
+        assert shapely.is_valid(np.array(out.geometry)).all(), method
+
+
+def test_cloud_inside_a_clear_hole_is_not_counted_twice():
+    yy, xx = np.mgrid[0:200, 0:300]
+    r2 = (xx - 150) ** 2 + (yy - 100) ** 2
+    cloud = ((r2 >= 30**2) & (r2 <= 45**2)) | (r2 <= 10**2)   # ring and island
+    for method in ("opencv_raw", "make_valid", "pixel_edges"):
+        out = _clouds(cloud, method, 150, 100)
+        assert len(out) == 1, method
+
+
+def test_pixel_edges_needs_a_regular_grid():
+    with pytest.raises(ValueError, match="regular"):
+        segmentation._regular_step(np.array([0.0, 1.0, 3.0]), "lon")
 
 
 def test_min_inside_fraction_drops_clouds_that_barely_touch():

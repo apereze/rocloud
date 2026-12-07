@@ -26,6 +26,7 @@ segmentation:
   tb_threshold_c: -40.0                    # cloud if Tb - 273.15 <= threshold (float32, as 2.3)
   drop_coldest_when_complete: false        # (v3) fix of known issue 9
   min_contour_points: 11                   # 2.3 keeps contours with more than 10 points
+  polygons: opencv_raw                     # (V4, under evaluation) opencv_raw | make_valid | pixel_edges
   min_area_km2: 800.0                      # geodesic area, WGS84
 
 search:

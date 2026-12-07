@@ -10,6 +10,7 @@ from rocloud.config import (
     deep_merge,
     get,
     load_config,
+    validate,
 )
 
 LEGACY = REPO_ROOT / "configs" / "experiments" / "legacy_v23.yaml"
@@ -66,3 +67,11 @@ def test_fraction_out_of_range_is_rejected(tmp_path):
     bad.write_text(yaml.safe_dump({"search": {"min_inside_fraction": 1.5}}))
     with pytest.raises(ConfigError, match="min_inside_fraction"):
         load_config(bad)
+
+
+def test_pixel_edges_needs_the_image_grid():
+    # legacy_v23 has the fixed grid of 2.3 (and its legacy_grid block)
+    cfg = deep_merge(load_config(LEGACY), {"segmentation": {"polygons": "pixel_edges"}})
+    with pytest.raises(ConfigError, match="needs ir.grid"):
+        validate(cfg)
+    validate(deep_merge(cfg, {"ir": {"grid": "file"}}))

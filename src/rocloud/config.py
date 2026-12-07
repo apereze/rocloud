@@ -35,6 +35,7 @@ CHOICES = {
     "output.mws": {"kt", "kmh_truncated"},
     "search.keep_center_cloud": {True, False},
     "itcz.north_branch": {True, False},
+    "segmentation.polygons": {"opencv_raw", "make_valid", "pixel_edges"},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {
@@ -43,6 +44,10 @@ REQUIRES = {
         "distance.km_per_deg_radii", "distance.km_per_deg_dispersion"],
 }
 
+# options that only work together with a given value of another option
+COMPATIBLE = {
+    ("segmentation.polygons", "pixel_edges"): ("ir.grid", "file"),
+}
 
 # numeric options and their allowed closed interval
 RANGES = {
@@ -85,6 +90,9 @@ def validate(cfg: dict) -> None:
         if get(cfg, dotted) == value:
             for other in needed:
                 get(cfg, other)
+    for (dotted, value), (other, needed) in COMPATIBLE.items():
+        if get(cfg, dotted) == value and get(cfg, other) != needed:
+            raise ConfigError(f"{dotted} = {value!r} needs {other} = {needed!r}")
     for dotted, (lo, hi) in RANGES.items():
         value = get(cfg, dotted)
         if not isinstance(value, int | float) or not lo <= value <= hi:
