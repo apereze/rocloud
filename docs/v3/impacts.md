@@ -144,25 +144,67 @@ band).
 
 **Decision:** adopted (the band of the 2024 article; decided on 2026-12-07).
 
-## V3b. Minimum share of a cloud inside the search circle (preliminary)
+## V3b. Rule for clouds that touch the search circle (2026-12-07)
 
-Base: `legacy_v23` with V1, V2 and V3 adopted. Each value against that base.
+2.3 counts a cloud, whole, as soon as it touches the search circle, so a few
+kilometres at the edge decide whether a cloud hundreds of kilometres long enters
+(V2). Version 3 asks for a substantial part of the cloud to be inside: a cloud
+counts, still whole, if at least `search.min_inside_fraction` of its area is
+inside the circle, or at least `search.min_inside_area_km2` of it, or it covers
+the storm centre (`search.keep_center_cloud`). Base: `legacy_v23` with V1, V2 and
+V3 adopted. Each value against that base.
 
-| `min_inside_fraction` | Rp mean diff (km) | fixes with Rp changed | radii dropping > 200 km |
+### Share of area only
+
+| `min_inside_fraction` | Rp mean diff (km) | fixes with Rp changed | largest Rp drop (km) |
 |---|---|---|---|
-| 0.10 | −31.9 | 17 / 60 | 20 |
-| 0.25 | −54.0 | 28 / 60 | 30 |
-| 0.50 | −84.0 | 39 / 60 | 44 |
+| 0.10 | −31.9 | 17 / 60 | 352 |
+| 0.25 | −54.0 | 28 / 60 | 488 |
+| 0.50 | −84.0 | 39 / 60 | 515 |
 
-Full tables in `outputs/diagnostics/impact_20261207_145119.md`.
+A share alone removes large cloud masses that are mostly outside the circle even
+when they are substantially inside it (Alex 2010 fix 1 with 0.5: all four radii
+fall, Rp −515 km).
 
-**Problem found:** a share of area alone removes the main cloud mass of the
-storm when it is much larger than the search circle. With 0.5, Alex 2010 fix 1
-loses 515 km of Rp and all four radii fall at once (up to 780 km): the cloud
-that covers the centre has most of its area outside a circle of r_out = 640 km.
-Two safeguards were added as options, to be measured before choosing values:
-`search.keep_center_cloud` (the cloud covering the centre always counts) and
-`search.min_inside_area_km2` (a cloud also counts with that much area inside the
-circle, whatever its share).
+### With the safeguards
 
-**Decision:** pending (rerun with the safeguards and inspect figures).
+`keep_center_cloud: true` changed nothing in the 60 fixes (no removed cloud
+covered the centre); it is kept as protection. Adding `min_inside_area_km2: 5000`:
+
+| `min_inside_fraction` | Rp mean diff (km) | fixes with Rp changed | largest Rp drop (km) |
+|---|---|---|---|
+| 0.10 | −25.0 | 16 / 60 | 234 |
+| 0.25 | −30.2 | 22 / 60 | 234 |
+| 0.50 | −36.5 | 27 / 60 | 234 |
+
+Full tables: `outputs/diagnostics/impact_20261207_145824.md` and
+`impact_20261207_145850.md`.
+
+### What the rule removes (figures by `scripts/plot_fix.py`, value 0.25)
+
+- John 2024 fix 2 (12.5°N): ITCZ convection at 7.5-8.3°N that survived inside
+  the ITCZ notch and touched the circle with its northern edge; r_se 769 → 243 km.
+- Alex 2010 fix 24 (mature hurricane in the Gulf): a band of convection along the
+  coast of Guerrero and Oaxaca, separated from Alex by land; r_sw 1103 → 807 km.
+- John 2024 fix 22: unchanged; the cloud over Veracruz that sets r_ne (827 km)
+  has more than 25 % of its area inside the circle. Whether it belongs to John
+  is a limit of the method that the rule does not address.
+- Alex 2010 fix 1 (genesis, disorganised): two large masses (eastern Caribbean;
+  Yucatán-Belize) are removed and the radii fall by about 500 km. At this stage
+  no geometric rule can tell which convection belongs to the storm; such fixes
+  should be flagged rather than decided by the rule.
+
+**Decision:** adopted with `min_inside_fraction: 0.25`, `min_inside_area_km2:
+5000` and `keep_center_cloud: true` (provisional: to be checked on a larger
+sample before production).
+
+## V3c. ITCZ cut when the search circle misses the band
+
+The figure of Alex 2010 fix 24 shows the second branch of the 2.3 castle: with
+the storm north of the band and a circle that does not reach it, 2.3 still
+removes the band raised by 0.1° plus a column below the storm up to the southern
+edge of the circle, truncating clouds there (flat edge at 16.3°N) although there
+is no ITCZ to remove. `itcz.north_branch: false` (version 3) removes nothing in
+that case.
+
+_Measurement pending._

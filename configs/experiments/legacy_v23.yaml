@@ -24,9 +24,13 @@ segmentation:
 
 search:
   circle: planar_degrees                   # r_out / 111.1 degrees, 629 vertices
+  min_inside_fraction: 0.0                 # a cloud counts as soon as it touches the circle
+  min_inside_area_km2: 0.0
+  keep_center_cloud: false
 
 itcz:
   lat_max_deg: 15.0                        # the code used 15N, the article says 10N
+  north_branch: true                       # cut at 15.1N even if the circle misses the band
 
 distance:
   method: planar_degrees

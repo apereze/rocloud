@@ -46,6 +46,14 @@ All notable changes to this project are documented here. The format follows
   centre); clouds carry `inside_area_km2` and `contains_center`.
   `plot_fix.py` fixed (no `equals` predicate in `STRtree`): the segmentation
   stages now include which polygons are kept.
+- V3b adopted (provisional): `search.min_inside_fraction: 0.25`,
+  `min_inside_area_km2: 5000`, `keep_center_cloud: true` in `default.yaml`
+  (Rp −30 km on average against V1-V3; removes ITCZ and land convection that
+  barely touches the circle; genesis fixes remain ambiguous). `legacy_v23.yaml`
+  sets the three options explicitly to the 2.3 behaviour.
+- Option `itcz.north_branch` (V3c): `false` in version 3 skips the second branch
+  of the 2.3 castle (cut at the band + 0.1° and a column below the storm when the
+  search circle does not reach the band); `true` in `legacy_v23`.
 
 Planned:
 

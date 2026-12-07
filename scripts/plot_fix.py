@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -113,8 +114,9 @@ def panel(ax, tb, fix, cfg, label, box, transform):
     else:
         ax.set_xlim(lon0, lon1)
         ax.set_ylim(lat0, lat1)
-    ax.set_title(f"{label}\n{len(final)} clouds; radii km: " + ", ".join(
-        sorted(radii, key=lambda t: QUADRANTS.index(t.split()[0]))), fontsize=9)
+    radii_text = ", ".join(sorted(radii, key=lambda t: QUADRANTS.index(t.split()[0])))
+    ax.set_title(textwrap.fill(label, 70)
+                 + f"\n{len(final)} clouds; radii km: {radii_text}", fontsize=9)
 
 
 def main():
@@ -178,6 +180,7 @@ def main():
                  "left out; dotted magenta: ITCZ area", fontsize=10)
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / f"fix_{fix.storm_id}_{args.fix}.png"
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
     fig.savefig(path, dpi=130, bbox_inches="tight")
     print(f"figure -> {path}")
 

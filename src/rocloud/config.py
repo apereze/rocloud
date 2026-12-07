@@ -34,6 +34,7 @@ CHOICES = {
     "output.format": {"database", "legacy_v23_dat", "extension_2025_csv", "netcdf"},
     "output.mws": {"kt", "kmh_truncated"},
     "search.keep_center_cloud": {True, False},
+    "itcz.north_branch": {True, False},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {

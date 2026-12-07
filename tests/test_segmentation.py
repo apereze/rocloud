@@ -115,6 +115,9 @@ def test_itcz_castle_has_the_vertices_of_2_3():
     mask = itcz.itcz_mask(-80.0, 30.0, 5.0, far, CFG)
     assert mask.bounds[3] == 25.0  # column up to lat - r, band at 15.1N
     assert (-130.0, 15.1) in list(mask.exterior.coords)
+    v3 = deep_merge(CFG, {"itcz": {"north_branch": False}})
+    assert itcz.itcz_mask(-80.0, 30.0, 5.0, far, v3) is None
+    assert itcz.itcz_mask(-99.2, 12.2, 5.0, circle, v3) is not None
 
 
 def _legacy_polygons(case):

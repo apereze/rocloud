@@ -12,6 +12,7 @@ and sized. Work happens on the branch `v3`, one step per commit.
 | V2 | Geodesic distances and search circle | `distance.method`, `search.circle: geodesic` | zonal radii about 10 % smaller at 25°N |
 | V3 | ITCZ band 0-10°N, as in the article | `itcz.lat_max_deg: 10` | only fixes south of about 20°N |
 | V3b | A cloud counts (whole) only if a minimum share of its area lies inside the search circle; figure of one fix to choose the value | `search.min_inside_fraction` | removes clouds that barely touch the circle; reduces the sensitivity to its edge |
+| V3c | No ITCZ cut when the search circle does not reach the band (second branch of the 2.3 castle) | `itcz.north_branch: false` | only fixes far north of the band whose clouds reach below the circle |
 | V4 | Clean segmentation: no coldest-pixel quirk, valid polygons without `buffer(0)` | `segmentation.*` | small; removes the dependence on the GEOS version |
 | V5 | Metrics: A over valid quadrants, D over r_out, S over the convex hull; new r_eq, cloud_fraction, clip_fraction, n_quadrants, qc_flag | `metrics.*` | A, D and S change definition |
 | V6 | Outer radius from the ITCHI W06 profile (IBTrACS), the same for every year | `outer_radius` | removes the 2000-2020 / 2021-2024 inhomogeneity |
