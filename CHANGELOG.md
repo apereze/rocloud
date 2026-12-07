@@ -72,6 +72,11 @@ All notable changes to this project are documented here. The format follows
   an ITCZ cut. `make_valid` drops those filaments (Rp −3.5 km); `pixel_edges`
   keeps every cloud pixel (Rp +4.5 km). Both split clouds joined through a
   corner; decision pending.
+- Option `segmentation.connectivity` (V4b, `make_valid` and `pixel_edges` only):
+  `8` (as 2.3) keeps polygons that touch at a point, i.e. parts joined through a
+  corner pixel, as one cloud (`MultiPolygon`) for the area filter and the inside
+  rule, before and after the ITCZ cut; `4` makes every polygon a cloud.
+  `explain_fix_change.py` reads the vertices of every part.
 
 Planned:
 

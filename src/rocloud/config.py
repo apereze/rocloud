@@ -36,6 +36,7 @@ CHOICES = {
     "search.keep_center_cloud": {True, False},
     "itcz.north_branch": {True, False},
     "segmentation.polygons": {"opencv_raw", "make_valid", "pixel_edges"},
+    "segmentation.connectivity": {4, 8},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {
@@ -46,7 +47,9 @@ REQUIRES = {
 
 # options that only work together with a given value of another option
 COMPATIBLE = {
-    ("segmentation.polygons", "pixel_edges"): ("ir.grid", "file"),
+    ("segmentation.polygons", "pixel_edges"): ("ir.grid", {"file"}),
+    ("segmentation.connectivity", 4): ("segmentation.polygons",
+                                       {"make_valid", "pixel_edges"}),
 }
 
 # numeric options and their allowed closed interval
@@ -90,9 +93,10 @@ def validate(cfg: dict) -> None:
         if get(cfg, dotted) == value:
             for other in needed:
                 get(cfg, other)
-    for (dotted, value), (other, needed) in COMPATIBLE.items():
-        if get(cfg, dotted) == value and get(cfg, other) != needed:
-            raise ConfigError(f"{dotted} = {value!r} needs {other} = {needed!r}")
+    for (dotted, value), (other, allowed) in COMPATIBLE.items():
+        if get(cfg, dotted) == value and get(cfg, other) not in allowed:
+            raise ConfigError(f"{dotted} = {value!r} needs {other} in "
+                              f"{sorted(allowed)}")
     for dotted, (lo, hi) in RANGES.items():
         value = get(cfg, dotted)
         if not isinstance(value, int | float) or not lo <= value <= hi:

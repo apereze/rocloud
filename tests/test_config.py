@@ -75,3 +75,10 @@ def test_pixel_edges_needs_the_image_grid():
     with pytest.raises(ConfigError, match="needs ir.grid"):
         validate(cfg)
     validate(deep_merge(cfg, {"ir": {"grid": "file"}}))
+
+
+def test_edge_connectivity_needs_new_polygons():
+    cfg = deep_merge(load_config(LEGACY), {"segmentation": {"connectivity": 4}})
+    with pytest.raises(ConfigError, match="needs segmentation.polygons"):
+        validate(cfg)
+    validate(deep_merge(cfg, {"segmentation": {"polygons": "make_valid"}}))

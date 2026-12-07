@@ -33,6 +33,13 @@ How the polygons are built (``segmentation.polygons``):
   external contours of OpenCV. Valid by construction and half a pixel
   (about 2 km) further out than the contour through the pixel centres. Needs
   ``ir.grid: file`` (a regular grid) and ignores ``min_contour_points``.
+
+What one cloud is (``segmentation.connectivity``, ``make_valid`` and
+``pixel_edges`` only): with ``8`` (as the OpenCV contours of 2.3) polygons that
+touch each other at a point, i.e. parts joined through a corner pixel, form one
+cloud (a ``MultiPolygon``) for the area filter and the inside rule, before and
+after the ITCZ cut; parts separated by the cut do not touch and stay apart. With
+``4`` every polygon is a cloud of its own.
 """
 
 from __future__ import annotations
@@ -127,16 +134,58 @@ def pixel_edge_polygons(mask, lon, lat) -> np.ndarray:
     return geoms[~drop]
 
 
+def group_touching(geoms) -> np.ndarray:
+    """Merge polygons that touch or overlap into one ``MultiPolygon`` each.
+
+    Parts of different clouds never touch (at least one clear pixel lies
+    between them), so the groups are the corner-connected clouds.
+    """
+    geoms = np.asarray(geoms, dtype=object)
+    n = len(geoms)
+    if n < 2:
+        return geoms
+    a, b = shapely.STRtree(geoms).query(geoms, predicate="intersects")
+    parent = np.arange(n)
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i, j in zip(a[a < b], b[a < b], strict=True):
+        ri, rj = root(i), root(j)
+        if ri != rj:
+            parent[max(ri, rj)] = min(ri, rj)
+    labels = np.array([root(i) for i in range(n)])
+    out = []
+    for label in np.unique(labels):
+        members = geoms[labels == label]
+        out.append(members[0] if len(members) == 1 else
+                   shapely.MultiPolygon(list(shapely.get_parts(members))))
+    return np.array(out, dtype=object)
+
+
+def _clouds_of(geoms, cfg: dict) -> np.ndarray:
+    """Group the polygons into clouds as set by ``segmentation.connectivity``."""
+    seg = cfg["segmentation"]
+    if seg.get("polygons", "opencv_raw") == "opencv_raw":
+        return geoms                      # 2.3: one contour, one cloud
+    if seg.get("connectivity", 8) == 8:
+        return group_touching(shapely.get_parts(geoms))
+    return shapely.get_parts(geoms)
+
+
 def contour_polygons(mask, cfg: dict, lat=None, lon=None) -> np.ndarray:
     """Cloud polygons of the mask in longitude/latitude (``segmentation.polygons``)."""
     seg = cfg["segmentation"]
     method = seg.get("polygons", "opencv_raw")
     if method == "pixel_edges":
-        return pixel_edge_polygons(mask, lon, lat)
+        return _clouds_of(pixel_edge_polygons(mask, lon, lat), cfg)
     contours = find_contours(mask, seg["min_contour_points"])
     geoms = np.array([Polygon(pixel_to_lonlat(c, cfg, lat, lon)) for c in contours],
                      dtype=object)
-    return valid_parts(geoms) if method == "make_valid" else geoms
+    return _clouds_of(valid_parts(geoms), cfg) if method == "make_valid" else geoms
 
 
 def pixel_to_lonlat(xy, cfg: dict, lat=None, lon=None):
@@ -262,7 +311,9 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float, cfg: dict,
     if len(geoms) == 0:
         return done(empty_clouds())
     geoms = itcz.cut(geoms, lon, lat, extent, circle, cfg)
-    geoms = shapely.get_parts(geoms) if len(geoms) else geoms
+    if len(geoms):
+        geoms = (shapely.get_parts(geoms) if seg["polygons"] == "opencv_raw"
+                 else _clouds_of(geoms, cfg))
     geoms = geoms[shapely.intersects(geoms, circle)] if len(geoms) else geoms
     stages["parts"] = geoms
     if len(geoms) == 0:

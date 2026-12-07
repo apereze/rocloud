@@ -111,7 +111,8 @@ def farthest(final, fix, cfg):
     """Per quadrant: radius, cloud index and the vertex that sets it."""
     out = {}
     for j, geom in enumerate(final):
-        xy = shapely.get_coordinates(shapely.get_exterior_ring(geom))
+        xy = shapely.get_coordinates(
+            shapely.get_exterior_ring(shapely.get_parts(geom)))
         x, y = xy[:, 0], xy[:, 1]
         d = distances_km(fix.lon, fix.lat, x, y, cfg)
         for q, m in quadrant_masks(x, y, fix.lon, fix.lat, cfg).items():

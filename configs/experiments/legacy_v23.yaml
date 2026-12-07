@@ -22,6 +22,7 @@ ir:
 segmentation:
   drop_coldest_when_complete: true         # known issue 9
   polygons: opencv_raw                     # contour as traced; buffer(0) only in the ITCZ cut
+  connectivity: 8                          # OpenCV contours join pixels through corners
 
 search:
   circle: planar_degrees                   # r_out / 111.1 degrees, 629 vertices

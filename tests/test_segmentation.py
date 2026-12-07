@@ -74,8 +74,9 @@ def _image(cloud):
     return tb
 
 
-def _clouds(cloud, method, col, row):
-    cfg = deep_merge(V4_CFG, {"segmentation": {"polygons": method}})
+def _clouds(cloud, method, col, row, connectivity=8):
+    cfg = deep_merge(V4_CFG, {"segmentation": {"polygons": method,
+                                               "connectivity": connectivity}})
     return segmentation.cloud_polygons(_image(cloud), -130 + col * STEP, row * STEP,
                                        300.0, cfg)
 
@@ -106,9 +107,43 @@ def test_cloud_joined_through_a_corner():
     # 2.3: one invalid polygon
     assert len(raw) == 1 and not raw.geometry.iloc[0].is_valid
     for method in ("make_valid", "pixel_edges"):
-        out = _clouds(cloud, method, 70, 70)
-        assert len(out) == 2, method
-        assert shapely.is_valid(np.array(out.geometry)).all(), method
+        one = _clouds(cloud, method, 70, 70, connectivity=8)
+        assert len(one) == 1, method
+        assert one.geometry.iloc[0].geom_type == "MultiPolygon", method
+        two = _clouds(cloud, method, 70, 70, connectivity=4)
+        assert len(two) == 2, method
+        for out in (one, two):
+            assert shapely.is_valid(np.array(out.geometry)).all(), method
+        # same pixels, grouped differently
+        assert one["area_km2"].sum() == pytest.approx(two["area_km2"].sum())
+
+
+def test_clouds_one_pixel_apart_stay_apart():
+    cloud = np.zeros((150, 150), dtype=bool)
+    cloud[50:70, 50:70] = True
+    cloud[50:70, 71:91] = True      # one clear column between them
+    for method in ("opencv_raw", "make_valid", "pixel_edges"):
+        assert len(_clouds(cloud, method, 70, 60)) == 2, method
+
+
+def test_corner_part_counts_with_its_cloud():
+    # a big square around the centre and a small one (about 400 km2) joined
+    # through a corner, outside the circle: with 8 it is part of the big cloud,
+    # with 4 it is a cloud of its own and is dropped
+    cloud = np.zeros((300, 300), dtype=bool)
+    cloud[100:200, 100:200] = True
+    cloud[200:205, 200:205] = True
+    cfg = {"search": {"min_inside_fraction": 0.25, "min_inside_area_km2": 0.0,
+                      "keep_center_cloud": False}}
+    for connectivity, n_parts in ((8, 2), (4, 1)):
+        c = deep_merge(V4_CFG, cfg)
+        c = deep_merge(c, {"segmentation": {"polygons": "pixel_edges",
+                                            "connectivity": connectivity,
+                                            "min_area_km2": 800.0}})
+        out = segmentation.cloud_polygons(_image(cloud), -130 + 150 * STEP,
+                                          150 * STEP, 150.0, c)
+        assert len(out) == 1
+        assert len(shapely.get_parts(out.geometry.iloc[0])) == n_parts
 
 
 def test_cloud_inside_a_clear_hole_is_not_counted_twice():
