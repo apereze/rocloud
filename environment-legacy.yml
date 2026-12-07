@@ -1,0 +1,22 @@
+# Environment to run the unmodified ROCLOUD 2.3 (legacy/ROCLoud_V2.3.py) for the
+# regression test. Not for development: use environment.yml for that.
+#
+# Versions follow the evidence left by the original runs: Python 3.8-3.9 kernels,
+# geopandas 0.10-0.14 (index_parts FutureWarning), no pandas >= 1.5 warnings for
+# the groupby sums over geometry columns, shapely 1.8 API.
+#   conda env create -f environment-legacy.yml
+#   conda activate rocloud-legacy
+#   conda env config vars set PYTHONNOUSERSITE=1 -n rocloud-legacy
+name: rocloud-legacy
+channels:
+  - conda-forge
+dependencies:
+  - python=3.9
+  - numpy=1.22
+  - pandas=1.4
+  - geopandas=0.10
+  - shapely=1.8
+  - pyproj=3.3
+  - rtree
+  - opencv=4.5
+  - netcdf4=1.5

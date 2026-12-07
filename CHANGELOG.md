@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/inspect_mergir_grid.py`: grid of GPM_MERGIR.1 on Earthdata Cloud OPeNDAP
+  and error of the legacy fixed grid.
+- `scripts/compare_ir_crop.py`: value-by-value parity between a legacy IR crop
+  and Earthdata Cloud OPeNDAP (0 differences for 2010-06-24 18 UTC).
+- `scripts/build_regression_ir.py` and `tests/data/regression/ir_manifest.csv`:
+  IR cache of the 60 regression fixes (32 original images with exact parity,
+  28 rebuilt from Earthdata Cloud).
+- `environment-legacy.yml` and `scripts/run_legacy_v23.py`: runs the unmodified
+  ROCLOUD 2.3 and compares with the references. **Regression step 3 passed:
+  60 of 60 fixes identical.**
+
+### Changed
+
+- Regression and history notes: the Alex 2010 input is the original file, and
+  the legacy IR crop is 1101 × 3300 pixels, 0-40°N (not 0-60°N).
+
 Planned:
 
 - **2.3.1**: refactor of ROCLOUD 2.3 into `src/rocloud` with no numerical change,
