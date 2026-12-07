@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rocloud"
+dynamic = ["version"]
+description = "Radius of the Outermost CLOUD (ROCLOUD) of tropical cyclones from GPM MERGIR infrared imagery"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Adolfo Perez-Estrada", email = "apereze@atmosfera.unam.mx" },
+    { name = "Christian Dominguez" },
+]
+keywords = ["tropical cyclones", "tropical cyclone size", "infrared imagery", "GPM MERGIR"]
+classifiers = [
+    "Programming Language :: Python :: 3.11",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+# Dependencies are added module by module as the refactor (v2.3.1) proceeds
+dependencies = ["numpy", "pandas>=2"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "black", "isort", "pre-commit", "nbstripout"]
+
+[project.urls]
+Repository = "https://github.com/apereze/rocloud"
+Article = "https://doi.org/10.1016/j.dib.2024.111179"
+Dataset = "https://doi.org/10.17632/5bpzbwhynd.1"
+
+[tool.setuptools.dynamic]
+version = { attr = "rocloud.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["rocloud*"]
+
+# legacy/ is frozen: no formatter or linter touches it
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+extend-exclude = "^/legacy/"
+
+[tool.isort]
+profile = "black"
+line_length = 88
+skip_glob = ["legacy/*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

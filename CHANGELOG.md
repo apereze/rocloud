@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[semantic versioning](https://semver.org/).
+
+## [Unreleased]
+
+Planned:
+
+- **2.3.1**: refactor of ROCLOUD 2.3 into `src/rocloud` with no numerical change,
+  validated against the frozen references in `tests/data/regression/`.
+- **3.0.0**: method changes (geodesic distances, quadrants by azimuth over the whole
+  track, valid-quadrant metrics, ITCZ band 0-10°N, outer radius from the ITCHI W06
+  profile) and production for 1998 onwards with a single configuration.
+
+## [2.3.0] - 2026-12-07
+
+Snapshot of the code and outputs behind Perez-Estrada and Dominguez (2024),
+Data in Brief 57, 111179.
+
+### Added
+
+- `legacy/`: ROCLOUD 2.3 (`ROCLoud_V2.3.py`, March 2022), its 2025 extension
+  (`rocloud_extension_2025.ipynb` and `.py`), `Separar_textos.py` and `RORB.py`,
+  byte for byte as in the original folders (SHA-256 in `legacy/SHA256SUMS`).
+- `tests/data/regression/`: input and output of Alex 2010 (AL012010) and
+  John 2024 (EP112024), with integrity tests.
+- Repository skeleton: README, MIT license, citation file, environment and
+  local tests (`python -m pytest`; no CI).
+
+### Known issues (inherited from 2.3, not fixed in this release)
+
+See `docs/historial/README.md`. In short: the 2000-2020 and 2021-2024 parts of
+the database use different outer-radius sources and different latitude cut-offs
+(35°N vs 30°N); distances are degrees × 111.1 km; asymmetry is 1.0 whenever a
+quadrant is empty; the IR grid origin is hard-coded; the `MWS` column is in km/h,
+not knots.

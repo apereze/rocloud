@@ -1,0 +1,11 @@
+# Text files are stored with LF in the repository
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Frozen files: kept byte for byte (CRLF included), never normalized
+legacy/** -text
+tests/data/regression/*.dat -text
+
+*.png binary
+*.nc binary
+*.nc4 binary

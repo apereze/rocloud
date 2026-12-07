@@ -1,0 +1,38 @@
+# Development environment for ROCLOUD v2.3.1/v3 (WSL / Linux).
+#   conda env create -f environment.yml
+#   conda activate rocloud
+#   pip install -e ".[dev]"
+# Exact versions used for each tagged release are exported to environment.lock.yml.
+name: rocloud
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  # numerical core
+  - numpy
+  - pandas>=2
+  - scipy
+  - xarray
+  # data access (MERGIR / IMERG through Earthdata)
+  - netcdf4
+  - pydap
+  - earthaccess
+  # geometry and geodesy
+  - shapely>=2
+  - geopandas
+  - pyproj
+  - opencv
+  # configuration and figures
+  - pyyaml
+  - matplotlib
+  - cartopy
+  # development
+  - pytest
+  - ruff
+  - black
+  - isort
+  - pre-commit
+  - nbstripout
+  - jupyterlab
+  - ipykernel
+  - pip
