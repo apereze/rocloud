@@ -44,6 +44,11 @@ All notable changes to this project are documented here. The format follows
   differ only by zero-area spikes kept by GEOS 3.11 and dropped by GEOS 3.14 when
   repairing invalid contours, with identical quadrant radii.
   `scripts/compare_polygons.py` diagnoses one fix.
+- `rocloud.radii`, `rocloud.metrics` and `rocloud.pipeline.run_storm`: quadrant
+  radii, Rp, A, D and S with the 2.3 definitions (replace `calculo_radios`,
+  `multipoint`, `inters`, `dist`, `radio_prom`, `assym`, `disp`, `cuad`, `soli`,
+  `ctfield`, `polyarc`); `tests/test_metrics.py` compares every number of the
+  60 regression fixes with the published database.
 - `scripts/run_legacy_v23.py` silences the three known geopandas 0.10 warnings;
   `pyproject.toml` uses an SPDX license string (setuptools ≥ 77).
 - `docs/architecture.md`: what each module does and what replaced which part of 2.3.

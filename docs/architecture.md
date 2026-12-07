@@ -188,7 +188,50 @@ which compares every polygon of the 60 fixes with the polygons saved from 2.3 by
 `scripts/dump_legacy_polygons.py` (same number per fix, same areas to 10⁻⁶ km²
 and same geometry up to vertex order).
 
+## Radii and metrics (`rocloud.radii`, `rocloud.metrics`, `rocloud.pipeline`)
+
+`run_storm(tracks, cfg)` runs the whole method for one storm and returns two
+tables: the per-fix results (track columns plus `r_ne, r_nw, r_sw, r_se,
+r_mean, asymmetry, dispersion, solidity, n_clouds`) and the cloud polygons
+(`fix, area_km2, geometry`).
+
+```python
+from rocloud.pipeline import run_storm
+result, clouds = run_storm(tr, cfg)
+```
+
+**Quadrant radii** (`radii.quadrant_radii`, replaces `calculo_radios`,
+`multipoint`, `inters`, `dist`). For each quadrant, the distance from the centre
+to the farthest exterior vertex of the clouds inside the quadrant box: NE is
+lon ≤ x ≤ −10, lat ≤ y ≤ 40, and so on, edges included, so a vertex on the
+meridian or parallel of the centre counts in two quadrants. In 2.3 this took
+one MultiPoint conversion per polygon and four `geopandas.overlay` calls per
+fix; now it is one selection over the array of vertices. A quadrant without
+vertices has radius 0; a fix without clouds, or north of 35°N, has no radii
+(NaN in the tables, −9999 in the 2.3 files). Distance in `legacy_v23`:
+√(Δlon² + Δlat²) × 111.1 km, rounded to 0.01 km.
+
+**Metrics** (`metrics`, replace `radio_prom`, `assym`, `disp`, `cuad`, `soli`,
+`ctfield`, `polyarc`):
+
+| Metric | 2.3 definition (`legacy_v23`) | Version 3 option |
+|---|---|---|
+| Rp `r_mean` | mean of radii > 0 | same |
+| A `asymmetry` | (Rmax − Rmin)/Rmax over the four radii: one empty quadrant gives 1.0 (issue 4) | `valid`: radii > 0 only, at least two |
+| D `dispersion` | Σ (A_i/A)(r_centroid,i / R_q); R_q is the radius of the quadrant whose box strictly contains the planar centroid of cloud i; r_centroid uses 111.11 km per degree | `r_out` as common denominator |
+| S `solidity` | cloud area / geodesic area of the polygon of four arcs with the quadrant radii | convex hull |
+
+Two details kept for exactness: group sums (total cloud area of a fix, sum of
+the D terms) use pandas, which applies the same compensated summation as in
+2.3; and fixes without radii enter A, D and S with radii −9999, as in 2.3
+(A = −0.0 in the files; D and S meaningless for fixes north of 35°N). Version 3
+leaves them NaN.
+
+`tests/test_metrics.py::test_storm_equals_rocloud_2_3` is the decisive test of
+2.3.1: radii, Rp, A, D and S of the 60 regression fixes must equal the
+published values within 0.01 (their rounding unit), with the same missing values.
+
 ## Modules still to write
 
-`radii` and `metrics`, `io` and `pipeline` (formats,
-command line, parallel execution).
+`io` (2.3 and NetCDF formats) and the command line with parallel execution
+over fixes and storms.
