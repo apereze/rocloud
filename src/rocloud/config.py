@@ -31,7 +31,8 @@ CHOICES = {
     "metrics.asymmetry_quadrants": {"all", "valid"},
     "metrics.dispersion_denominator": {"quadrant_radius", "r_out"},
     "metrics.solidity_denominator": {"arc_polygon_v23", "convex_hull"},
-    "output.format": {"legacy_v23_dat", "netcdf"},
+    "output.format": {"database", "legacy_v23_dat", "extension_2025_csv", "netcdf"},
+    "output.mws": {"kt", "kmh_truncated"},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {

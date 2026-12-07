@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from rocloud.tracks import STANDARD_COLUMNS, parse_coordinate, read_pa21
+from rocloud.tracks import STANDARD_COLUMNS, parse_coordinate, read_pa21, read_tracks
 
 REG = Path(__file__).parent / "data" / "regression"
 
@@ -45,3 +45,13 @@ def test_john_matches_legacy_output():
     assert tr["pmin_hpa"].isna().sum() == 4  # 9999 means missing
     assert tr["pmin_hpa"].min() == 962
     assert (tr["lat"] < 15).sum() == 11
+
+
+def test_basin_file_with_headers_is_detected():
+    blocks = read_tracks(REG / "alex2010_pa21_block.dat", mws_unit="kmh")
+    single = read_pa21(REG / "alex2010_input.dat", storm_id="AL012010",
+                       mws_unit="kmh", storm_name="ALEX")
+    assert blocks["storm_id"].unique().tolist() == ["AL012010"]
+    assert blocks["storm_name"].iloc[0] == "ALEX"
+    pd.testing.assert_frame_equal(blocks, single, check_like=True)
+    assert read_tracks(REG / "alex2010_input.dat")["storm_name"].iloc[0] == "UNNAMED"

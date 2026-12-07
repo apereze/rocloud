@@ -51,6 +51,8 @@ metrics:
   solidity_denominator: convex_hull        # (v3) as in the literature
 
 output:
-  format: netcdf                           # (v3)
+  format: database                         # basin files in the layout of the published database
+  mws: kt                                  # integer knots (the published files hold truncated km/h)
+  keep_missing_fixes: true                 # every fix of the track, -9999 where there are no radii
   missing_value: -9999
   decimals: 2

@@ -48,7 +48,24 @@ All notable changes to this project are documented here. The format follows
   radii, Rp, A, D and S with the 2.3 definitions (replace `calculo_radios`,
   `multipoint`, `inters`, `dist`, `radio_prom`, `assym`, `disp`, `cuad`, `soli`,
   `ctfield`, `polyarc`); `tests/test_metrics.py` compares every number of the
-  60 regression fixes with the published database.
+  60 regression fixes with the published database: **identical in 60 of 60
+  fixes** (radii, Rp, A, D, S and missing values).
+- `rocloud.io`: writers of the 2000-2020 `.dat` and 2021-2024 `.csv` formats,
+  byte for byte identical to the published files, and NetCDF with units and
+  provenance (version, git commit, configuration and its SHA-256); replaces
+  `save_df`, `trim_all_columns`, `data_text`.
+- Output format `database` (default): the layout of the published database
+  (one file per basin, HURDAT2-style storm headers, 19 fixed-width columns, RPB
+  as -9999 until it exists), checked character by character against the
+  published block of Alex 2010; records in time order, header = records written,
+  CRLF. Options `output.mws` (`kt` in v3, `kmh_truncated` as published) and
+  `output.keep_missing_fixes`. Readers for PA21 basin files with storm headers
+  (`read_pa21_blocks`, `read_tracks`); `storm_name` in the track table;
+  `--select` in the command line.
+- `rocloud` command line (`rocloud fetch-ir`, `rocloud run`): configuration
+  file, several storms per call, parallel processes, log file and per-fix error
+  table instead of `input()`, absolute paths and silent `try/except`.
+  `rocloud.pipeline` processes fixes in parallel and records failures per fix.
 - `scripts/run_legacy_v23.py` silences the three known geopandas 0.10 warnings;
   `pyproject.toml` uses an SPDX license string (setuptools ≥ 77).
 - `docs/architecture.md`: what each module does and what replaced which part of 2.3.
@@ -77,6 +94,11 @@ Data in Brief 57, 111179.
   local tests (`python -m pytest`; no CI).
 
 ### Known issues (inherited from 2.3, not fixed in this release)
+
+The published database files have their own defects (hours out of order,
+header counts, line ends, `MWS` labelled as knots but in km/h); see
+`docs/historial/README.md`.
+
 
 See `docs/historial/README.md`. In short: the 2000-2020 and 2021-2024 parts of
 the database use different outer-radius sources and different latitude cut-offs

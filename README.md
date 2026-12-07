@@ -56,9 +56,24 @@ python -m pytest
 
 ### Running
 
-`legacy/ROCLoud_V2.3.py` is kept unchanged for reference and is not meant to be
-run as is: it reads hard-coded Windows paths and asks for the basin with `input()`.
-Command-line scripts for ROCLOUD 3 will be documented here as they are added.
+From the repository root, with the environment active:
+
+```bash
+# download the IR images of a storm into the cache (Earthdata account needed)
+rocloud fetch-ir --config configs/experiments/legacy_v23.yaml \
+    --tracks tests/data/regression/alex2010_pa21_block.dat
+# compute ROCLOUD for a basin file of PA21 (or several single-storm files)
+rocloud run --config configs/experiments/legacy_v23.yaml \
+    --tracks tests/data/regression/alex2010_pa21_block.dat --out outputs/database
+```
+
+The default output is the layout of the published database: one file per
+basin (`NA_TCSize_<first>_<last>.dat`, `EP_...`), one block per storm with a
+HURDAT2-style header and fixed-width records (date, time, position, MWS, CPSL,
+ROCLOUD radii, Rp, A, D, S, RPB radii). `rocloud run` also writes a log
+(`rocloud.log`) and, if any fix failed, `<storm>_errors.csv`. How each part of
+the method is implemented is explained in [docs/architecture.md](docs/architecture.md).
+`legacy/ROCLoud_V2.3.py` is kept unchanged for reference only.
 
 ## Publications
 
@@ -79,8 +94,10 @@ before every commit that touches `src/` and before every tag.
 
 ## Notes
 
-- The `MWS` column of the 2000-2020 database is in km/h (46.25 = 25 kt), although
-  the 2024 article labels it as knots.
+- The `MWS` column of the 2000-2020 database is in km/h (truncated to integers
+  in the published files), although the article and the dataset README label it
+  as knots. ROCLOUD 3 writes knots. Other defects of the published files are
+  listed in `docs/historial/README.md`.
 - The 2021-2024 extension is not homogeneous with 2000-2020 (different outer
   radius and latitude cut-off). Details in `docs/historial/README.md`.
 - Since October 2026 MERGIR is served from Earthdata Cloud; scripts that point to

@@ -48,8 +48,11 @@ Items marked *numerical* change results and are only addressed in 3.0.0, after t
    excluded.
 7. **Image time.** Only the HH:00 image of each hourly file is used; 2000-2020
    includes non-synoptic fixes, the extension filters them.
-8. **Units.** `MWS` is km/h in 2000-2020 (46.25 = 25 kt) but the 2024 article and
-   `itchi.rocloud` (`"mws": "vmax_kt"`) treat it as knots.
+8. **Units.** `MWS` is km/h everywhere: in the per-storm files (46.25 = 25 kt)
+   and in the published database, where it is truncated to an integer (46, 55,
+   101, 175 for Alex 2010). The README of the dataset, the 2024 article and
+   `itchi.rocloud` (`"mws": "vmax_kt"`) call it knots, which overstates Vmax by a
+   factor 1.85. ROCLOUD 3 writes integer knots (`output.mws: kt`).
 9. **Coldest pixels discarded when nothing is missing.** The reader turns the
    masked array into a plain array, so missing pixels hold -9999 K. `correc`
    replaces the minimum by the second minimum minus 1 and `bina` then sets the
@@ -59,6 +62,26 @@ Items marked *numerical* change results and are only addressed in 3.0.0, after t
 10. **Technical debt** without numerical effect: absolute `D:/` and `E:/` paths,
    `input()`, deprecated `applymap` and `GeoDataFrame.explode`, global variables,
    no tests or pinned environment.
+
+## The published database files
+
+`NA_TCSize_2000_2020.dat` and `EP_TCSize_2000_2020.dat` (Mendeley Data,
+doi:10.17632/5bpzbwhynd.1; 191 and 336 storms, 4788 and 6993 records) follow
+the layout reproduced by `rocloud` (`output.format: database`), with these
+defects, all corrected in the files written by `rocloud`:
+
+- within each day the hours are out of order (185 of 191 NA blocks, 325 of 336
+  EP blocks; days are in order);
+- fixes without ROCLOUD radii were removed, but the header kept the number of
+  entries of PA21, so it does not match the records in 107 NA and 217 EP blocks;
+- records end in `\r\r\n` and headers in `\r\n`;
+- the README calls the file tab-delimited; it is fixed-width with spaces
+  (156 characters per record) and says knots for `MWS` (see issue 8).
+
+`rocloud` writes records in time order, a header that counts the records
+written, CRLF line ends and, in version 3, every fix of the track with -9999
+where there are no radii (`output.keep_missing_fixes`); `legacy_v23` drops
+those fixes as the published files did.
 
 ## Article vs code (Perez-Estrada and Dominguez, 2024)
 

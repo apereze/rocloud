@@ -11,6 +11,9 @@ original CRLF line endings.
 | `john2024_input.dat` | `1_ROCLOUD_Extensión/EP_PA/EP112024.dat`; outer radius from the local W06 in `2_wind_profile_radii.ipynb` | 28 | as the Alex input; `MWS` in m/s, R34-R100 empty |
 | `john2024_v23.dat` | `1_ROCLOUD_Extensión/EP_PA_ROC/EP112024.dat`, written by `rocloud.ipynb` | 28 | comma separated, 16 columns: `dd mm yy hh lat lon R34 R rne rnw rsw rse Rp A D S` |
 
+| `alex2010_pa21_block.dat` | block `AL012010` of `MAESTRIAtres/NATL_TCSize_2000-2020.dat`, header included | 32 + header | PA21 basin format: `AL012010, ALEX, 32,` then the rows of `alex2010_input.dat` |
+| `alex2010_database.dat` | block `AL012010` of `NA_TCSize_2000_2020.dat` as published on Mendeley Data (doi:10.17632/5bpzbwhynd.1) | 32 + header | published database layout, bytes untouched (records end in `\r\r\n`, hours out of order) |
+
 Missing values are `-9999`. Radii in km; A, D, S dimensionless.
 
 Caveats:

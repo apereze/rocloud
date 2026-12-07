@@ -28,6 +28,9 @@ dependencies = ["numpy", "pandas>=2", "pyyaml", "xarray", "netCDF4",
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "black", "isort", "pre-commit", "nbstripout"]
 
+[project.scripts]
+rocloud = "rocloud.cli:main"
+
 [project.urls]
 Repository = "https://github.com/apereze/rocloud"
 Article = "https://doi.org/10.1016/j.dib.2024.111179"

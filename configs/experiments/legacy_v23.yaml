@@ -39,4 +39,5 @@ metrics:
   solidity_denominator: arc_polygon_v23
 
 output:
-  format: legacy_v23_dat
+  mws: kmh_truncated                       # as published (README says knots, values are km/h)
+  keep_missing_fixes: false                # the published files drop fixes without radii

@@ -88,7 +88,8 @@ def geodesic_area_km2(geoms) -> np.ndarray:
                     dtype=np.float64)
 
 
-def _empty() -> gpd.GeoDataFrame:
+def empty_clouds() -> gpd.GeoDataFrame:
+    """Cloud table with no polygons."""
     return gpd.GeoDataFrame({"area_km2": np.array([], dtype=np.float64)},
                             geometry=[], crs="EPSG:4326")
 
@@ -100,7 +101,7 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float,
     ``tb`` is the ``xarray.DataArray`` returned by ``rocloud.mergir.ir_image``.
     """
     if not np.isfinite(r_out_km):
-        return _empty()
+        return empty_clouds()
     seg = cfg["segmentation"]
     mask = cloud_mask(tb.values, seg["tb_threshold_c"],
                       seg["drop_coldest_when_complete"])
@@ -111,12 +112,12 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float,
     circle, r_deg = search_circle(lon, lat, r_out_km, cfg)
     geoms = geoms[shapely.intersects(geoms, circle)] if len(geoms) else geoms
     if len(geoms) == 0:
-        return _empty()
+        return empty_clouds()
     geoms = itcz.cut(geoms, lon, lat, r_deg, circle, cfg)
     geoms = shapely.get_parts(geoms) if len(geoms) else geoms
     geoms = geoms[shapely.intersects(geoms, circle)] if len(geoms) else geoms
     if len(geoms) == 0:
-        return _empty()
+        return empty_clouds()
     area = geodesic_area_km2(geoms)
     keep = area >= seg["min_area_km2"]
     return gpd.GeoDataFrame({"area_km2": area[keep]}, geometry=list(geoms[keep]),

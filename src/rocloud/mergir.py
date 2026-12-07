@@ -24,6 +24,7 @@ belongs to the segmentation.
 from __future__ import annotations
 
 import logging
+import os
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import UTC, datetime
@@ -109,7 +110,8 @@ def write_crop(ds: xr.Dataset, path: Path) -> None:
         "lat": {"_FillValue": None},
         "lon": {"_FillValue": None},
     }
-    part = path.with_name(path.name + ".part")
+    # unique temporary name: parallel workers never write the same file
+    part = path.with_name(f"{path.name}.{os.getpid()}.part")
     out.to_netcdf(part, engine="netcdf4", format="NETCDF4", encoding=encoding)
     part.replace(path)
 

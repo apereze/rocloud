@@ -13,11 +13,21 @@ reports the effect of each one.
 
 ```bash
 conda activate rocloud
+rocloud run --config configs/experiments/legacy_v23.yaml \
+    --tracks tests/data/regression/alex2010_pa21_block.dat --out outputs/database
 python -m pytest                     # unit tests and regression
 ```
 
-The command-line interface (`rocloud fetch-ir`, `rocloud run`) arrives with the
-pipeline module.
+The chain behind `rocloud run`, module by module:
+
+```
+tracks file ──read_pa21──► track table ──┐
+                                         ▼  for each fix (in parallel)
+                 ir_image (cache / OPeNDAP) ──► cloud_polygons (mask, contours,
+                 circle, ITCZ, area) ──► quadrant_radii
+                                         ▼  per storm
+                 mean_radius, asymmetry, dispersion, solidity ──► io.write
+```
 
 ## Configuration (`rocloud.config`)
 
@@ -48,13 +58,15 @@ config_hash(cfg)              # SHA-256 written in the metadata of every product
 | `quadrants` | quadrant boxes and latitude cut-off | 130-10°W, 0-40°N, fixes ≤ 35°N | same until the domain is extended |
 | `distance` | distances | degrees × 111.1 km (× 111.11 in D) | geodesic |
 | `metrics` | A, D, S definitions | A with empty quadrants, D over quadrant radius, S over 4-arc polygon | valid quadrants, r_out, convex hull |
-| `output.format` | written product | 14-column `.dat` | NetCDF with metadata |
+| `output` | written product | `database` layout, MWS in truncated km/h, fixes without radii dropped | `database` layout, MWS in knots, every fix kept |
 
 ## Tracks (`rocloud.tracks`, `rocloud.units`)
 
 Every track source becomes one **standard track table**, one row per fix:
-`storm_id, time, lat, lon, vmax_ms, pmin_hpa, r34_km, r_out_km`, with NaN for
-missing values (-9999 and 9999 in the inputs).
+`storm_id, storm_name, time, lat, lon, vmax_ms, pmin_hpa, r34_km, r_out_km`,
+with NaN for missing values (-9999 and 9999 in the inputs). `read_tracks`
+detects whether a file is a PA21 basin file (storm headers, read by
+`read_pa21_blocks`) or a single storm (`read_pa21`).
 
 ```python
 from rocloud.tracks import read_pa21
@@ -231,7 +243,41 @@ leaves them NaN.
 2.3.1: radii, Rp, A, D and S of the 60 regression fixes must equal the
 published values within 0.01 (their rounding unit), with the same missing values.
 
-## Modules still to write
+## Output and command line (`rocloud.io`, `rocloud.cli`)
 
-`io` (2.3 and NetCDF formats) and the command line with parallel execution
-over fixes and storms.
+`io.write(result, path, cfg)` writes the table of `run_storm` in
+`output.format`:
+
+| Format | File | Content |
+|---|---|---|
+| `database` (default) | `<basin>_TCSize_<first>_<last>.dat`, one per basin (AL → NA, EP and CP → EP) | layout of the published database: per storm, header `AL012010,               ALEX,     32,` and fixed-width records of 156 characters, `date time lat lon MWS CPSL rne rnw rsw rse Rp A D S` + 4 RPB radii and RPB mean (−9999.00 until RPB exists); time order, header = records written, CRLF. `output.mws`: `kt` (v3) or `kmh_truncated` (as published); `output.keep_missing_fixes`: `true` (v3) or `false` (as published) |
+| `legacy_v23_dat` | `<storm>.dat` | the 2000-2020 database: 14 tab-separated columns `date time lat lon MWS CPSL rne rnw rsw rse Rp A D S`, radii with 2 decimals, −9999 missing, CRLF line ends |
+| `extension_2025_csv` | `<storm>.csv` | the 2021-2024 files: 16 comma-separated columns `dd mm yy hh lat lon R34 R rne rnw rsw rse Rp A D S` |
+| `netcdf` | `<storm>.nc` | one variable per result along `fix`, with units; global attributes with package version, git commit (`-dirty` if there are uncommitted changes), configuration name, its SHA-256 and full YAML |
+
+The `database` writer reproduces the published block of Alex 2010 character by
+character in its ROCLOUD part once the records are put in time order (the
+published file has the hours of each day shuffled; see `docs/historial`). The
+two per-storm formats are byte-for-byte identical to the regression files; they
+are kept for the regression tests and for comparing with the 2.3 working files. 2.3 re-read the input file to copy its first six columns
+(`save_df`); now they are written from the track table, `MWS` converted back to
+the input unit.
+
+`rocloud fetch-ir` fills the image cache; `rocloud run` does the rest:
+
+- `--config` experiment YAML; `--tracks` PA21 basin files (with storm headers,
+  e.g. `NATL_TCSize_2000-2020.dat`) or single-storm files (identifier = file
+  name, name `UNNAMED`); `--select` file with the storm identifiers to keep;
+  `--mws-unit` overrides `tracks.mws_unit`;
+  `--workers` number of processes (default 4); `--out` and `--format`
+  override `paths.output` and `output.format`.
+- Before computing a storm, its images are prefetched, so parallel workers do
+  not download the same granule (cache files are written atomically anyway).
+- Fixes run in parallel processes; a fix that fails keeps its row with the
+  error message and no radii; a storm that fails does not stop the others.
+  The log goes to the screen and to `rocloud.log`; failed fixes to
+  `<storm>_errors.csv`; the exit status is 1 if anything failed.
+
+Replaced from 2.3: `input()` for the basin, `D:/` and `E:/` paths, the loop over
+`listado*.dat`, `print(i)` per fix and the silent `try/except` of the 2025
+notebook.
