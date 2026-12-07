@@ -77,8 +77,54 @@ The tests check that positions, times and outer radius equal what ROCLOUD 2.3
 wrote for Alex 2010 and John 2024. Readers for IBTrACS and HURDAT2 come with
 version 3.
 
+## Infrared images (`rocloud.mergir`)
+
+`ir_image(fix_time, cfg)` returns the brightness temperature of the image used
+for a fix as an `xarray.DataArray` (K, float32, NaN where missing) with its real
+`lat` and `lon` coordinates:
+
+```python
+from rocloud.mergir import ir_image, prefetch
+tb = ir_image(tr["time"].iloc[0], cfg)          # one fix
+prefetch(tr["time"], cfg, workers=4)            # fill the cache for a storm
+```
+
+Three decisions, in order:
+
+1. **Which image.** `ir.time_rule`: `floor_hour` takes HH:00 of the hourly file,
+   as 2.3 did (a 0230 fix uses 0200); `nearest_half_hour` takes the closest of
+   the two half-hourly images (version 3).
+2. **Where from.** `ir.sources`, tried in order. `cache` looks for
+   `merg_YYYYMMDDHH_4km-pixel.nc4` (or the `.nc4.nc4` name of the files
+   downloaded for 2.3) in `paths.ir_cache`. `opendap` opens the granule on
+   Earthdata Cloud lazily with xarray and transfers only the window
+   `ir.crop` (about 15 MB for both half hours instead of the global file).
+   Credentials: `~/.netrc` and `~/.dodsrc` (see the README).
+3. **How it is stored.** Every download is written to the cache with the
+   encoding of the 2.3 files (float32 K, `_FillValue = -9999`, deflate), via a
+   temporary `.part` file so an interrupted run never leaves a broken image.
+
+`prefetch` fills the cache for many fixes with a pool of **processes** (the
+netCDF-C and HDF5 libraries are not thread safe) and reports failures per
+granule instead of stopping the run.
+
+Replaced from 2.3:
+
+- `lec_imag` built the path `D:/IR/merg_..._4km-pixel.nc4.nc4`, opened it with
+  `netCDF4.Dataset` without closing it, always used the first half hour and
+  returned a bare array in °C. Now the path comes from the configuration, the
+  file is closed, the half hour follows `ir.time_rule`, the coordinates travel
+  with the data and the conversion to °C is part of the segmentation.
+- Images no longer need to be downloaded by hand beforehand: a missing image is
+  fetched on demand.
+
+The tests check the cache round trip with a synthetic granule, and that the image
+of Alex at 2010-06-24 18 UTC read from the regression cache is identical, pixel
+by pixel, to what the 2.3 reader obtained (1101 × 3300 pixels, 15 439 missing,
+190-329 K).
+
 ## Modules still to write
 
-`mergir` (images with xarray, cache and OPeNDAP), `segmentation` and `itcz`
+`segmentation` and `itcz`
 (clouds and ITCZ cut), `radii` and `metrics`, `io` and `pipeline` (formats,
 command line, parallel execution).

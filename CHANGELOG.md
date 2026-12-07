@@ -31,6 +31,8 @@ All notable changes to this project are documented here. The format follows
   included. `rocloud.config` merges, validates and fingerprints them.
 - `rocloud.tracks.read_pa21` and `rocloud.units`: per-storm PA21 input as a
   standard track table (replaces `data_lec` and `cambiar_sufijos`).
+- `rocloud.mergir`: IR images with xarray, local cache and direct OPeNDAP crop,
+  parallel prefetch (replaces `lec_imag`).
 - `docs/architecture.md`: what each module does and what replaced which part of 2.3.
 
 Planned:
