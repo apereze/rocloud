@@ -38,6 +38,35 @@ hours. The cloud server returns `Tb` as int16 with the same fill value, so
 rebuilt files must be written as float32 with `_FillValue = -9999` to keep the
 arithmetic of the legacy reader.
 
+## Result of regression step 3 (2026-12-07)
+
+`scripts/run_legacy_v23.py` ran the unmodified `legacy/ROCLoud_V2.3.py` in the
+`rocloud-legacy` environment (`environment-legacy.yml`: Python 3.9.15, numpy
+1.22.4, pandas 1.4.4, geopandas 0.10.2, shapely 1.8.5 with GEOS 3.11.0, pyproj
+3.3.1, OpenCV 4.5.5) on the images of `data/interim/ir_regression`:
+
+| Case | Images | Fixes identical to the reference |
+|---|---|---|
+| Alex 2010 | 32 originals from the D:/IR backup, all identical to Earthdata Cloud | 32 / 32 |
+| John 2024 | 28 rebuilt from Earthdata Cloud with the legacy crop and encoding | 28 / 28 |
+
+Radii, Rp, A, D, S and the missing pattern match exactly (|Δ| = 0). This also
+confirms that the 2025 extension used the same IR crop.
+
+To repeat it:
+
+```bash
+conda activate rocloud
+python scripts/build_regression_ir.py --legacy-dir /path/to/D_IR_backup --parity
+conda activate rocloud-legacy
+python scripts/run_legacy_v23.py
+```
+
+`ir_manifest.csv` lists source, shape, missing pixels and SHA-256 of every
+image used. The SHA-256 of rebuilt images identifies the files of this run but
+is not reproducible (the `history` attribute carries the build time); a rebuild
+is verified by its `Tb` values, not by its bytes.
+
 What each case exercises: Alex 2010 covers the ITCZ branch with the TC north of
 15°N, landfall and non-synoptic fixes (1500 and 0200 UTC); John 2024 has 11 fixes
 south of 15°N (ITCZ cut active) and was run with pandas ≥ 2.

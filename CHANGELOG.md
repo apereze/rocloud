@@ -12,6 +12,12 @@ All notable changes to this project are documented here. The format follows
   and error of the legacy fixed grid.
 - `scripts/compare_ir_crop.py`: value-by-value parity between a legacy IR crop
   and Earthdata Cloud OPeNDAP (0 differences for 2010-06-24 18 UTC).
+- `scripts/build_regression_ir.py` and `tests/data/regression/ir_manifest.csv`:
+  IR cache of the 60 regression fixes (32 original images with exact parity,
+  28 rebuilt from Earthdata Cloud).
+- `environment-legacy.yml` and `scripts/run_legacy_v23.py`: runs the unmodified
+  ROCLOUD 2.3 and compares with the references. **Regression step 3 passed:
+  60 of 60 fixes identical.**
 
 ### Changed
 

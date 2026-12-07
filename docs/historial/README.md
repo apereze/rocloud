@@ -31,7 +31,8 @@ Items marked *numerical* change results and are only addressed in 3.0.0, after t
    part of that folder comes from another run.
 3. **Distances as planar degrees × 111.1 km** (numerical). Zonal distances are
    overestimated by about 1/cos φ (≈ 10 % at 25°N); the search circle is built in
-   degrees too.
+   degrees too, and the cloud centroids used by the dispersion D are planar
+   centroids in longitude-latitude (geopandas warns about it).
 4. **Asymmetry with empty quadrants** (numerical). `radio_prom` ignores quadrants
    with radius 0 but `assym` keeps them, so A = 1.0 whenever a quadrant is empty.
 5. **Hard-coded IR grid.** `convcoor` assumes pixel (0, 0) at 130°W, 0°N with
