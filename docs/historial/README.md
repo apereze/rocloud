@@ -35,15 +35,27 @@ Items marked *numerical* change results and are only addressed in 3.0.0, after t
 4. **Asymmetry with empty quadrants** (numerical). `radio_prom` ignores quadrants
    with radius 0 but `assym` keeps them, so A = 1.0 whenever a quadrant is empty.
 5. **Hard-coded IR grid.** `convcoor` assumes pixel (0, 0) at 130°W, 0°N with
-   Δlon = 0.036392° and Δlat = 0.036388°; native MERGIR spacing is about 0.036378°
-   in longitude. A different crop shifts every polygon without raising an error.
-6. **Fixed domain.** Quadrant boxes span 130°W-10°W and 0°-40°N; storms in the
-   central Pacific and the rest of each track are excluded.
+   Δlon = 0.036392212° and Δlat = 0.036388397°. The images actually start at
+   129.998°W, 0.018°S (native indices 1374 and 1648) with Δlon = 0.0363783° and
+   Δlat = 0.0363846°, so legacy coordinates sit about 0.018° (≈ 2 km) north of
+   the true ones and drift eastward up to 0.044° (≈ 1 pixel) at 10°W; between
+   80 and 100°W the error is 1-2 km. Measured with
+   `scripts/inspect_mergir_grid.py` and `scripts/compare_ir_crop.py`. A different
+   crop would shift every polygon without raising an error.
+6. **Fixed domain.** The IR crop and the quadrant boxes span 130°W-10°W and
+   0°-40°N; storms in the central Pacific and the rest of each track are
+   excluded.
 7. **Image time.** Only the HH:00 image of each hourly file is used; 2000-2020
    includes non-synoptic fixes, the extension filters them.
 8. **Units.** `MWS` is km/h in 2000-2020 (46.25 = 25 kt) but the 2024 article and
    `itchi.rocloud` (`"mws": "vmax_kt"`) treat it as knots.
-9. **Technical debt** without numerical effect: absolute `D:/` and `E:/` paths,
+9. **Coldest pixels discarded when nothing is missing.** The reader turns the
+   masked array into a plain array, so missing pixels hold -9999 K. `correc`
+   replaces the minimum by the second minimum minus 1 and `bina` then sets the
+   minimum to background. With missing pixels this removes only them; in an image
+   without missing pixels it removes the coldest valid pixels instead (a few
+   pixels, negligible but not intended).
+10. **Technical debt** without numerical effect: absolute `D:/` and `E:/` paths,
    `input()`, deprecated `applymap` and `GeoDataFrame.explode`, global variables,
    no tests or pinned environment.
 
