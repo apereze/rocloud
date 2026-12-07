@@ -39,7 +39,7 @@ REG = REPO_ROOT / "tests" / "data" / "regression"
 DEFAULT_TRACKS = [(REG / "alex2010_pa21_block.dat", "kmh"),
                   (REG / "john2024_input.dat", "ms")]
 VARIABLES = ["r_ne", "r_nw", "r_sw", "r_se", "r_mean",
-             "asymmetry", "dispersion", "solidity"]
+             "asymmetry", "dispersion", "solidity", "n_quadrants"]
 CHANGE_TOL = 0.005  # results are rounded to 0.01
 
 

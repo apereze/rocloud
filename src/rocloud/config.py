@@ -38,6 +38,8 @@ CHOICES = {
     "segmentation.polygons": {"opencv_raw", "make_valid", "pixel_edges"},
     "segmentation.connectivity": {4, 8},
     "itcz.cut_method": {"polygon", "pixels"},
+    "metrics.missing_quadrant_radius": {"zero", "r_out"},
+    "output.quadrant_columns": {True, False},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {

@@ -93,6 +93,19 @@ All notable changes to this project are documented here. The format follows
   through a corner stay whole, as in the fixes without a cut; one cloud falls
   just below the V3b threshold. V4 closed: version 3 keeps the contour of 2.3
   (`opencv_raw`, connectivity 8), without issue 9 and without polygon repair.
+- V5 metrics: option `metrics.missing_quadrant_radius` (`zero` as 2.3, `r_out`:
+  a quadrant without cloud takes the outer radius of the wind profile when the
+  image was processed; Rp and A use the filled radii). Every fix carries
+  `n_quadrants` (quadrants with cloud) and `radius_source` (`C` cloud, `W`
+  wind, `0` empty, `-` missing, per quadrant NE NW SW SE); with
+  `output.quadrant_columns` both follow the RPB columns of the database (168
+  characters per record). `metrics.dispersion_denominator: r_out` (one search
+  radius for every cloud, as in Zick and Matyas 2016) and
+  `metrics.solidity_denominator: convex_hull` (total cloud area over the convex
+  hull of all the clouds of the fix, in a Lambert azimuthal equal-area
+  projection centred on the storm; Zhou and Matyas 2021, the reference of the
+  2024 article) are implemented. `compare_configs.py` also reports
+  `n_quadrants`.
 
 Planned:
 

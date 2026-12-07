@@ -57,11 +57,13 @@ distance:
 metrics:
   asymmetry_quadrants: valid               # (v3) only quadrants with radius > 0
   dispersion_denominator: r_out            # (v3) common denominator
-  solidity_denominator: convex_hull        # (v3) as in the literature
+  solidity_denominator: convex_hull        # (v3) hull of all clouds (Zhou and Matyas 2021)
+  missing_quadrant_radius: r_out           # (v3) quadrant without cloud: radius of the wind profile
 
 output:
   format: database                         # basin files in the layout of the published database
   mws: kt                                  # integer knots (the published files hold truncated km/h)
   keep_missing_fixes: true                 # every fix of the track, -9999 where there are no radii
+  quadrant_columns: true                   # (v3) n_quadrants and radius_source after the RPB columns
   missing_value: -9999
   decimals: 2

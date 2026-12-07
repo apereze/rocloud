@@ -28,7 +28,8 @@ from .segmentation import cloud_polygons, empty_clouds
 log = logging.getLogger(__name__)
 
 RESULT_COLUMNS = ["r_ne", "r_nw", "r_sw", "r_se", "r_mean",
-                  "asymmetry", "dispersion", "solidity", "n_clouds", "error"]
+                  "asymmetry", "dispersion", "solidity", "n_clouds",
+                  "n_quadrants", "radius_source", "error"]
 
 
 def _fix_clouds(job):
@@ -67,11 +68,15 @@ def run_storm(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
     rows = [quadrant_radii(geoms[fix == i], f.lon, f.lat, cfg)
             for i, f in enumerate(tracks.itertuples(index=False))]
     radii = pd.DataFrame(rows, columns=metrics.RADII)
+    radii, n_quadrants, source = metrics.fill_missing_quadrants(radii, tracks,
+                                                                errors, cfg)
     out = pd.concat([tracks, radii], axis=1)
     out["r_mean"] = metrics.mean_radius(radii)
     out["asymmetry"] = metrics.asymmetry(radii, cfg)
     out["dispersion"] = metrics.dispersion(tracks, radii, clouds, cfg)
     out["solidity"] = metrics.solidity(tracks, radii, clouds, cfg)
     out["n_clouds"] = np.bincount(fix, minlength=len(tracks))
+    out["n_quadrants"] = n_quadrants
+    out["radius_source"] = source
     out["error"] = errors
     return out, clouds

@@ -44,7 +44,9 @@ metrics:
   asymmetry_quadrants: all                 # known issue 4: A = 1 if a quadrant is empty
   dispersion_denominator: quadrant_radius
   solidity_denominator: arc_polygon_v23
+  missing_quadrant_radius: zero            # empty quadrant: radius 0
 
 output:
   mws: kmh_truncated                       # as published (README says knots, values are km/h)
   keep_missing_fixes: false                # the published files drop fixes without radii
+  quadrant_columns: false                  # 156-character records, as published

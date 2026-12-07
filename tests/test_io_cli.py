@@ -133,8 +133,26 @@ def test_database_v3_options():
     assert lines[0].endswith(",     32,")       # all fixes kept
     assert lines[1][28:32] == "  25"           # 46.25 km/h = 25 kt
     assert lines[2][38:48] == "  -9999.00"      # fix without radii
+    assert lines[2][88:106] == " -9999 -9999 -9999"   # A, D, S keep their width
+    assert all(len(line) == 156 for line in lines[1:])
     legacy = io.database_text([result], CFG).split("\r\n")[:-1]
     assert legacy[0].endswith(",      1,") and len(legacy) == 2
+
+
+def test_database_quadrant_columns():
+    tracks = read_tracks(REG / "alex2010_pa21_block.dat", mws_unit="kmh")
+    result = tracks.assign(**{c: np.nan for c in METRICS}, n_quadrants=np.nan,
+                           radius_source="----")
+    result.loc[0, METRICS] = [500.0, 600.0, 300.0, 400.0, 450.0, 0.5, 0.5, 0.2]
+    result.loc[0, ["n_quadrants", "radius_source"]] = [3, "CWCC"]
+    v3 = deep_merge(CFG, {"output": {"keep_missing_fixes": True,
+                                     "quadrant_columns": True}})
+    lines = io.database_text([result], v3).split("\r\n")[1:-1]
+    assert all(len(line) == 168 for line in lines)
+    assert lines[0].endswith("     3  CWCC")
+    assert lines[1].endswith(" -9999  ----")
+    # without the option the records keep the published 156 characters
+    assert len(io.database_text([result], CFG).split("\r\n")[1]) == 156
 
 
 @pytest.mark.skipif(not REG_CACHE.exists(), reason="regression IR cache not built")

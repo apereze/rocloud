@@ -10,15 +10,29 @@ where not computed) and, for D and S, the cloud polygons of the whole storm
     (Rmax - Rmin) / Rmax. ``all`` uses the four radii, so one empty quadrant
     gives A = 1 (known issue 4); ``valid`` (v3) uses radii > 0 and needs two.
 ``dispersion`` (D)
-    sum over clouds of (A_i / A) (r_centroid,i / R_q), with R_q the radius of
-    the quadrant that strictly contains the cloud centroid (``quadrant_radius``,
-    2.3) or the outer radius (``r_out``, v3). Centroids are planar in lon/lat;
-    r_centroid uses 111.11 km per degree as in 2.3 (``planar_degrees``) or the
-    geodesic distance (``geodesic``).
+    sum over clouds of (A_i / A) (r_centroid,i / R), with R the radius of the
+    quadrant that strictly contains the cloud centroid (``quadrant_radius``,
+    2.3) or the outer radius r_out of the fix (``r_out``, v3: one search radius
+    for every cloud, as in Zick and Matyas 2016). Centroids are planar in
+    lon/lat; r_centroid uses 111.11 km per degree as in 2.3
+    (``planar_degrees``) or the geodesic distance (``geodesic``). Clouds count
+    whole, so with ``r_out`` D can exceed 1 when they reach beyond the circle.
 ``solidity`` (S)
-    total cloud area / geodesic area of the polygon of four circular arcs with
-    the quadrant radii (``arc_polygon_v23``); arcs in degrees (2.3) or geodesic
-    arcs, following ``distance.method``.
+    total cloud area / area of the polygon of four circular arcs with the
+    quadrant radii (``arc_polygon_v23``; arcs in degrees or geodesic, following
+    ``distance.method``), or / area of the convex hull of all the clouds of the
+    fix (``convex_hull``, v3: Zhou and Matyas 2021, the reference of the 2024
+    article). The hull is taken in a Lambert azimuthal equal-area projection
+    centred on the storm, so its area is exact.
+
+Missing quadrants (``metrics.missing_quadrant_radius``)
+    ``zero`` (2.3): a quadrant without cloud has radius 0. ``r_out`` (v3): it
+    takes the outer radius of the wind profile, r_out, when the image of the
+    fix was processed; fixes without image or north of the latitude cut stay
+    missing. Every fix carries ``n_quadrants`` (quadrants with cloud) and
+    ``radius_source``, one letter per quadrant NE NW SW SE: ``C`` cloud,
+    ``W`` wind profile (r_out), ``0`` empty and not filled, ``-`` missing.
+    Rp and A use the filled radii.
 
 In ``legacy_v23`` the radii of fixes without radii enter A, D and S as -9999,
 which is what 2.3 computed with (A = -0.0, D and S meaningless north of 35°N);
@@ -38,6 +52,30 @@ from .segmentation import geodesic_area_km2
 
 MISSING = -9999.0
 RADII = ["r_ne", "r_nw", "r_sw", "r_se"]
+
+
+def fill_missing_quadrants(radii: pd.DataFrame, tracks: pd.DataFrame, errors,
+                           cfg: dict):
+    """Radii with empty quadrants filled as set by ``missing_quadrant_radius``.
+
+    Returns the radii, ``n_quadrants`` (float, NaN where the fix is missing)
+    and ``radius_source`` (one letter per quadrant, see the module docstring).
+    """
+    r = radii[RADII].to_numpy(dtype=np.float64)
+    cloud = r > 0
+    processed = ((np.asarray(errors, dtype=object) == "")
+                 & (tracks["lat"].to_numpy(dtype=np.float64)
+                    <= cfg["quadrants"]["max_fix_lat_deg"])
+                 & np.isfinite(tracks["r_out_km"].to_numpy(dtype=np.float64)))
+    source = np.where(cloud, "C", np.where(np.isnan(r), "-", "0"))
+    if cfg["metrics"].get("missing_quadrant_radius", "zero") == "r_out":
+        r_out = tracks["r_out_km"].to_numpy(dtype=np.float64)
+        empty = processed[:, None] & ~cloud
+        r = np.where(empty, np.round(r_out, 2)[:, None], r)
+        source = np.where(empty, "W", source)
+    n_quadrants = np.where(processed, cloud.sum(axis=1), np.nan)
+    filled = pd.DataFrame(r, columns=RADII, index=radii.index)
+    return filled, n_quadrants, ["".join(row) for row in source]
 
 
 def _legacy_radii(radii: pd.DataFrame) -> pd.DataFrame:
@@ -90,8 +128,6 @@ def dispersion(tracks: pd.DataFrame, radii: pd.DataFrame, clouds,
     out = np.full(len(tracks), np.nan)
     if len(clouds) == 0:
         return out
-    if cfg["metrics"]["dispersion_denominator"] != "quadrant_radius":
-        raise NotImplementedError("D over r_out arrives in 3.0.0")
     fix = clouds["fix"].to_numpy()
     area = clouds["area_km2"].to_numpy(dtype=np.float64)
     cent = shapely.centroid(np.asarray(clouds.geometry, dtype=object))
@@ -104,12 +140,16 @@ def dispersion(tracks: pd.DataFrame, radii: pd.DataFrame, clouds,
         dx, dy = lon - cx, lat - cy
         r_cent = np.sqrt(dx * dx + dy * dy) * cfg["distance"]["km_per_deg_dispersion"]
 
-    r = _legacy_radii(radii).to_numpy(dtype=np.float64)
-    q = np.empty(len(fix), dtype=int)
-    for f in np.unique(fix):
-        sel = fix == f
-        q[sel] = _containing_quadrant(cx[sel], cy[sel], lon[sel][0], lat[sel][0], cfg)
-    r_quad = np.where(q >= 0, r[fix, np.clip(q, 0, 3)], np.nan)
+    if cfg["metrics"]["dispersion_denominator"] == "r_out":
+        r_quad = tracks["r_out_km"].to_numpy(dtype=np.float64)[fix]
+    else:
+        r = _legacy_radii(radii).to_numpy(dtype=np.float64)
+        q = np.empty(len(fix), dtype=int)
+        for f in np.unique(fix):
+            sel = fix == f
+            q[sel] = _containing_quadrant(cx[sel], cy[sel], lon[sel][0], lat[sel][0],
+                                          cfg)
+        r_quad = np.where(q >= 0, r[fix, np.clip(q, 0, 3)], np.nan)
 
     table = pd.DataFrame({"fix": fix, "area": area})
     total = table.groupby("fix")["area"].transform("sum").to_numpy()
@@ -133,17 +173,40 @@ def arc_polygon(lon: float, lat: float, r_km, km_per_deg: float) -> Polygon:
     return Polygon(list(zip(np.concatenate(xs), np.concatenate(ys), strict=True)))
 
 
+def convex_hull_area_km2(geoms, lon: float, lat: float) -> float:
+    """Area (km²) of the convex hull of ``geoms`` in a Lambert azimuthal
+    equal-area projection centred on (lon, lat)."""
+    from pyproj import Transformer
+
+    laea = Transformer.from_crs(
+        "EPSG:4326", f"+proj=laea +lat_0={lat} +lon_0={lon} +datum=WGS84 +units=km",
+        always_xy=True)
+
+    def project(xy):
+        return np.column_stack(laea.transform(xy[:, 0], xy[:, 1]))
+
+    parts = shapely.transform(np.asarray(geoms, dtype=object), project)
+    return float(shapely.area(shapely.convex_hull(
+        shapely.GeometryCollection(list(parts)))))
+
+
 def solidity(tracks: pd.DataFrame, radii: pd.DataFrame, clouds,
              cfg: dict) -> np.ndarray:
     out = np.full(len(tracks), np.nan)
     if len(clouds) == 0:
         return out
-    if cfg["metrics"]["solidity_denominator"] != "arc_polygon_v23":
-        raise NotImplementedError("convex-hull solidity arrives in 3.0.0")
+    fix = clouds["fix"].to_numpy()
+    cloud_area = pd.Series(clouds["area_km2"].to_numpy(dtype=np.float64),
+                           index=fix).groupby(level=0).sum()
+    if cfg["metrics"]["solidity_denominator"] == "convex_hull":
+        geoms = np.asarray(clouds.geometry, dtype=object)
+        for f, a in cloud_area.items():
+            hull = convex_hull_area_km2(geoms[fix == f], tracks["lon"].iloc[f],
+                                        tracks["lat"].iloc[f])
+            out[f] = np.round(a / hull, 2) if hull > 0 else np.nan
+        return out
     r = _legacy_radii(radii).to_numpy(dtype=np.float64)
     geodesic = cfg["distance"]["method"] == "geodesic"
-    cloud_area = pd.Series(clouds["area_km2"].to_numpy(dtype=np.float64),
-                           index=clouds["fix"].to_numpy()).groupby(level=0).sum()
     for f, a in cloud_area.items():
         lon, lat = tracks["lon"].iloc[f], tracks["lat"].iloc[f]
         arc = (geodesy.arc_polygon(lon, lat, r[f]) if geodesic else
