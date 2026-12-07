@@ -15,9 +15,14 @@ radius and how far that vertex is from the quadrant boundaries (the meridian and
 parallel of the centre): a radius that jumps while no cloud enters or leaves is
 a vertex that crossed one of those lines.
 
+``--set`` applies a change to both runs, to isolate one step of a sequence.
+
 Example (repository root, environment ``rocloud``):
     python scripts/explain_fix_change.py \\
         tests/data/regression/alex2010_pa21_block.dat 1 --change ir.grid=file
+    python scripts/explain_fix_change.py \\
+        tests/data/regression/alex2010_pa21_block.dat 24 --set ir.grid=file \\
+        --set distance.method=geodesic --change search.circle=geodesic
 """
 
 from __future__ import annotations
@@ -31,7 +36,7 @@ import yaml
 
 from rocloud import itcz, mergir, segmentation
 from rocloud.config import REPO_ROOT, load_config, validate
-from rocloud.radii import QUADRANTS, quadrant_masks, quadrant_radii
+from rocloud.radii import QUADRANTS, distances_km, quadrant_masks, quadrant_radii
 from rocloud.tracks import read_tracks
 
 
@@ -66,10 +71,15 @@ def stages(tb, fix, cfg):
 
 
 def best_match(geom, candidates):
-    """Index of the candidate that overlaps ``geom`` most, or None."""
+    """Index of the candidate that overlaps ``geom`` most, or None.
+
+    Candidates may be raw contours (invalid before the ITCZ repair), so the
+    overlap is computed on repaired copies; the results are not affected.
+    """
     if len(candidates) == 0:
         return None
-    overlap = shapely.area(shapely.intersection(candidates, geom))
+    overlap = shapely.area(shapely.intersection(shapely.make_valid(candidates),
+                                                shapely.make_valid(geom)))
     k = int(np.argmax(overlap))
     return k if overlap[k] > 0 else None
 
@@ -82,25 +92,25 @@ def reason(geom, other, min_area):
     if best_match(geom, other["touching"]) is not None:
         return "itcz: removed by the ITCZ cut there"
     if best_match(geom, other["contours"]) is not None:
-        gap = shapely.distance(other["contours"][best_match(geom, other["contours"])],
-                               other["circle"])
+        gap = shapely.distance(shapely.make_valid(
+            other["contours"][best_match(geom, other["contours"])]), other["circle"])
         return f"circle: does not touch the search circle there (gap {gap:.4f} deg)"
     return "mask: no matching contour there"
 
 
 def farthest(final, fix, cfg):
     """Per quadrant: radius, cloud index and the vertex that sets it."""
-    k = cfg["distance"]["km_per_deg_radii"]
     out = {}
     for j, geom in enumerate(final):
         xy = shapely.get_coordinates(shapely.get_exterior_ring(geom))
         x, y = xy[:, 0], xy[:, 1]
-        d = np.hypot(x - fix.lon, y - fix.lat) * k
+        d = distances_km(fix.lon, fix.lat, x, y, cfg)
         for q, m in quadrant_masks(x, y, fix.lon, fix.lat, cfg).items():
             if m.any():
                 i = np.flatnonzero(m)[np.argmax(d[m])]
                 if d[i] > out.get(q, (0.0,))[0]:
-                    edge = min(abs(y[i] - fix.lat), abs(x[i] - fix.lon)) * k
+                    edge = min(abs(y[i] - fix.lat) * 111.2,
+                               abs(x[i] - fix.lon) * 111.2 * np.cos(np.radians(y[i])))
                     out[q] = (d[i], j, y[i], x[i], edge)
     return out
 
@@ -113,10 +123,17 @@ def main():
     parser.add_argument("--mws-unit", default="kmh")
     parser.add_argument("--base", default=str(REPO_ROOT / "configs/experiments/"
                                                "legacy_v23.yaml"))
-    parser.add_argument("--change", action="append", required=True)
+    parser.add_argument("--change", action="append", required=True,
+                        help="KEY=VALUE applied to the new run only")
+    parser.add_argument("--set", action="append", default=[],
+                        help="KEY=VALUE applied to both runs")
     args = parser.parse_args()
 
     base = load_config(args.base)
+    for text in args.set:
+        key, _, value = text.partition("=")
+        base = set_dotted(base, key, yaml.safe_load(value))
+    validate(base)
     new = base
     for text in args.change:
         key, _, value = text.partition("=")
@@ -128,7 +145,8 @@ def main():
         tracks = tracks[tracks["storm_id"] == args.storm]
     fix = tracks.reset_index(drop=True).iloc[args.fix]
     print(f"{fix.storm_id} fix {args.fix}: {fix.time} lat={fix.lat} lon={fix.lon} "
-          f"r_out={fix.r_out_km} km; change: {', '.join(args.change)}")
+          f"r_out={fix.r_out_km} km; set: {', '.join(args.set) or '-'}; "
+          f"change: {', '.join(args.change)}")
 
     runs = {}
     for label, cfg in (("base", base), ("new", new)):
@@ -146,7 +164,8 @@ def main():
                       f"km2 at ({c.y:.2f}, {c.x:.2f}) -> "
                       + reason(geom, runs[other], min_area))
 
-    far = {label: farthest(runs[label]["final"], fix, base) for label in runs}
+    cfgs = {"base": base, "new": new}
+    far = {label: farthest(runs[label]["final"], fix, cfgs[label]) for label in runs}
     print("  quadrant  run   radius_km  cloud  vertex (lat, lon)   km to boundary")
     for q in QUADRANTS:
         for label in ("base", "new"):

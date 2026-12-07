@@ -19,13 +19,16 @@ Replaced from 2.3: converting every polygon to a MultiPoint with a row lookup
 (``multipoint``), four ``geopandas.overlay`` calls per fix (``inters``) and
 ``GeoDataFrame.explode`` are now one vectorised selection of vertex
 coordinates. Distances follow ``distance.method``: ``planar_degrees`` is the
-2.3 formula sqrt(dlon² + dlat²) × 111.1 km, rounded to 0.01 km.
+2.3 formula sqrt(dlon² + dlat²) × 111.1 km; ``geodesic`` is the WGS84 geodesic
+distance. Both rounded to 0.01 km. The quadrant boxes are the same in both.
 """
 
 from __future__ import annotations
 
 import numpy as np
 import shapely
+
+from . import geodesy
 
 QUADRANTS = ("ne", "nw", "sw", "se")
 
@@ -34,6 +37,14 @@ def exterior_vertices(geoms) -> np.ndarray:
     """(n, 2) lon/lat of the exterior rings of all polygons (holes ignored)."""
     parts = shapely.get_parts(np.asarray(geoms, dtype=object))
     return shapely.get_coordinates(shapely.get_exterior_ring(parts))
+
+
+def distances_km(lon: float, lat: float, x, y, cfg: dict) -> np.ndarray:
+    """Distance (km) from the centre to points, as set by ``distance.method``."""
+    if cfg["distance"]["method"] == "geodesic":
+        return geodesy.distance_km(lon, lat, x, y)
+    dx, dy = x - lon, y - lat
+    return np.sqrt(dx * dx + dy * dy) * cfg["distance"]["km_per_deg_radii"]
 
 
 def quadrant_masks(x, y, lon: float, lat: float, cfg: dict) -> dict:
@@ -49,12 +60,9 @@ def quadrant_radii(geoms, lon: float, lat: float, cfg: dict) -> np.ndarray:
     """Radii (km) in the order NE, NW, SW, SE; NaN when not computed."""
     if lat > cfg["quadrants"]["max_fix_lat_deg"] or len(geoms) == 0:
         return np.full(4, np.nan)
-    if cfg["distance"]["method"] != "planar_degrees":
-        raise NotImplementedError("geodesic radii arrive in 3.0.0")
     xy = exterior_vertices(geoms)
     x, y = xy[:, 0], xy[:, 1]
-    dx, dy = x - lon, y - lat
-    dist = np.sqrt(dx * dx + dy * dy) * cfg["distance"]["km_per_deg_radii"]
+    dist = distances_km(lon, lat, x, y, cfg)
     masks = quadrant_masks(x, y, lon, lat, cfg)
     return np.array([np.round(dist[masks[q]].max(), 2) if masks[q].any() else 0.0
                      for q in QUADRANTS])

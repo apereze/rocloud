@@ -21,13 +21,11 @@ import cv2
 import geopandas as gpd
 import numpy as np
 import shapely
-from pyproj import Geod
 from shapely.geometry import Polygon
 
-from . import itcz
+from . import geodesy, itcz
 
 KELVIN = np.float32(273.15)
-GEOD = Geod(ellps="WGS84")
 
 
 def cloud_mask(tb, threshold_c: float, drop_coldest_when_complete: bool):
@@ -72,9 +70,17 @@ def pixel_to_lonlat(xy, cfg: dict, lat=None, lon=None):
 
 
 def search_circle(lon: float, lat: float, r_out_km: float, cfg: dict):
-    """Search circle and its radius in degrees (``circulo`` of 2.3)."""
-    if cfg["search"]["circle"] != "planar_degrees":
-        raise NotImplementedError("the geodesic search circle arrives in 3.0.0")
+    """Search circle of radius r_out and its extent around the centre.
+
+    ``planar_degrees`` (``circulo`` of 2.3): circle of radius r_out/111.1 degrees,
+    the extent is that radius. ``geodesic``: geodesic circle; the extent is
+    (west, east, south) in degrees from the centre to the edges of the circle.
+    The extent sizes the notch of the ITCZ cut.
+    """
+    if cfg["search"]["circle"] == "geodesic":
+        c = geodesy.circle(lon, lat, r_out_km)
+        minx, miny, maxx, _ = c.bounds
+        return c, (lon - minx, maxx - lon, lat - miny)
     r_deg = r_out_km / cfg["distance"]["km_per_deg_radii"]
     ang = np.arange(0, np.pi * 2, 0.01)
     circle = Polygon(list(zip(r_deg * np.cos(ang) + lon, r_deg * np.sin(ang) + lat,
@@ -84,8 +90,7 @@ def search_circle(lon: float, lat: float, r_out_km: float, cfg: dict):
 
 def geodesic_area_km2(geoms) -> np.ndarray:
     """Area on the WGS84 ellipsoid, km² (``areapoly`` of 2.3)."""
-    return np.array([abs(GEOD.geometry_area_perimeter(g)[0]) / 1e6 for g in geoms],
-                    dtype=np.float64)
+    return geodesy.area_km2(geoms)
 
 
 def empty_clouds() -> gpd.GeoDataFrame:
@@ -109,11 +114,11 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float,
     lat_px, lon_px = tb["lat"].values, tb["lon"].values
     geoms = np.array([Polygon(pixel_to_lonlat(c, cfg, lat_px, lon_px))
                       for c in contours], dtype=object)
-    circle, r_deg = search_circle(lon, lat, r_out_km, cfg)
+    circle, extent = search_circle(lon, lat, r_out_km, cfg)
     geoms = geoms[shapely.intersects(geoms, circle)] if len(geoms) else geoms
     if len(geoms) == 0:
         return empty_clouds()
-    geoms = itcz.cut(geoms, lon, lat, r_deg, circle, cfg)
+    geoms = itcz.cut(geoms, lon, lat, extent, circle, cfg)
     geoms = shapely.get_parts(geoms) if len(geoms) else geoms
     geoms = geoms[shapely.intersects(geoms, circle)] if len(geoms) else geoms
     if len(geoms) == 0:

@@ -1,8 +1,10 @@
 """Measure the effect of configuration changes on ROCLOUD results.
 
-Runs the same storms with a base configuration and with each change (or with
-the changes accumulated in order), and reports, per variable, how much the
-results move with respect to the base: fixes compared, mean difference, mean
+Runs the same storms with a base configuration and with each change, and
+reports, per variable, how much the results move with respect to the base. With
+``--cumulative`` the changes are applied one after another and each one is
+compared with the previous step (its own effect), plus a final table of all of
+them against the base. Reported per variable: fixes compared, mean difference, mean
 and maximum absolute difference, share of fixes that change and fixes whose
 missing status changes.
 
@@ -127,17 +129,20 @@ def main():
     base = run_all(tracks_list, base_cfg, args.workers)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     args.out.mkdir(parents=True, exist_ok=True)
-    report, per_fix = [], []
+    report, per_fix, previous = [], [], base
     for label, cfg in scenarios:
         print(f"running {label} ...", flush=True)
         new = run_all(tracks_list, cfg, args.workers)
-        table = effect(base, new)
-        report.append(f"### {label}\n\n" + markdown(table))
+        ref = previous if args.cumulative else base
+        report.append(f"### {label}\n\n" + markdown(effect(ref, new)))
         diff = new[["storm_id", "time"] + VARIABLES].copy()
-        diff[VARIABLES] = new[VARIABLES].to_numpy(float) - base[VARIABLES].to_numpy(
+        diff[VARIABLES] = new[VARIABLES].to_numpy(float) - ref[VARIABLES].to_numpy(
             float)
         diff.insert(0, "scenario", label)
         per_fix.append(diff)
+        previous = new
+    if args.cumulative and len(scenarios) > 1:
+        report.append("### all changes vs base\n\n" + markdown(effect(base, new)))
 
     text = f"# Effect of configuration changes ({stamp})\n\nBase: `{args.base}`\n\n"
     text += "\n\n".join(report) + "\n"

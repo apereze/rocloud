@@ -42,3 +42,79 @@ image is the HH:00 image used by 2.3). Serves as a control of the tool.
 
 **Decision:** both options are adopted for version 3 (they are the values of
 `configs/default.yaml`).
+
+## V2. Geodesic distances and search circle (2026-12-07)
+
+Sample: the 60 regression fixes. Cumulative run (`--cumulative`): each table is
+the effect of one change on top of the previous ones.
+
+### `distance.method: geodesic` (on top of V1)
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | -35.869 | 35.869 | 119.040 | 100.000 | 0 |
+| r_nw | 60 | -23.009 | 23.009 | 69.670 | 100.000 | 0 |
+| r_sw | 60 | -19.376 | 19.376 | 68.580 | 100.000 | 0 |
+| r_se | 60 | -16.315 | 16.315 | 50.020 | 100.000 | 0 |
+| r_mean | 60 | -23.642 | 23.642 | 65.970 | 100.000 | 0 |
+| asymmetry | 60 | -0.002 | 0.015 | 0.070 | 73.333 | 0 |
+| dispersion | 60 | 0.002 | 0.003 | 0.010 | 35.000 | 0 |
+| solidity | 60 | 0.002 | 0.005 | 0.020 | 48.333 | 0 |
+
+Pure change of metric: every radius shrinks, without jumps, because
+sqrt(dlon² + dlat²) × 111.1 km overstates zonal distances by 1/cos(latitude).
+Rp falls by 29 km on average in Alex 2010 (16-24°N) and 18 km in John 2024
+(12-18°N); NE radii, usually elongated towards the east, fall most. A, D and S
+barely move (they are ratios).
+
+### `search.circle: geodesic` (on top of the previous)
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | 14.200 | 14.200 | 493.620 | 11.667 | 0 |
+| r_nw | 60 | 10.193 | 10.193 | 268.810 | 11.667 | 0 |
+| r_sw | 60 | 28.788 | 28.788 | 440.430 | 41.667 | 0 |
+| r_se | 60 | 24.640 | 24.640 | 525.880 | 33.333 | 0 |
+| r_mean | 60 | 19.455 | 19.455 | 131.470 | 66.667 | 0 |
+| asymmetry | 60 | -0.009 | 0.028 | 0.230 | 36.667 | 0 |
+| dispersion | 60 | 0.000 | 0.005 | 0.120 | 28.333 | 0 |
+| solidity | 60 | -0.010 | 0.011 | 0.100 | 35.000 | 0 |
+
+The circle of 2.3 had a radius of r_out/111.1 degrees in both directions; at
+12-24°N a degree of longitude is 101-109 km, so it was an ellipse 2-9 % narrower
+east-west than a circle of r_out km. The geodesic circle admits more clouds, and
+radii only grow (40 fixes up, none down; 29 of 60 with a jump above 5 km). Two
+thresholds of the method are responsible, identified with
+`scripts/explain_fix_change.py`:
+
+- **edge of the search circle**: a cloud only has to touch the circle to count
+  whole. John 2024 fix 22: a cloud of 1588 km² 0.084° (≈ 9 km) outside the 2.3
+  ellipse now touches the circle; its farthest vertex sets r_ne = 827 km
+  (333 km before, r_out = 795 km). Alex 2010 fix 24: a cloud of 19 645 km²
+  0.058° outside the ellipse sets r_sw = 1103 km (807 km before).
+- **ITCZ notch**: the notch takes the extent of the circle, slightly wider, and
+  ITCZ clouds near its edge survive. John 2024 fix 2 (12.5°N): a cloud of
+  13 744 km² at 7.7°N, 95.7°W, removed by the ITCZ cut before, now sets
+  r_se = 769 km (243 km before).
+
+### All changes of V1 and V2 against `legacy_v23`
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | -24.481 | 47.302 | 478.120 | 100.000 | 0 |
+| r_nw | 60 | -13.541 | 29.976 | 217.110 | 100.000 | 0 |
+| r_sw | 60 | 14.233 | 39.924 | 436.700 | 100.000 | 0 |
+| r_se | 60 | 8.271 | 37.760 | 523.580 | 100.000 | 0 |
+| r_mean | 60 | -3.879 | 29.820 | 123.910 | 100.000 | 0 |
+| asymmetry | 60 | -0.013 | 0.041 | 0.220 | 80.000 | 0 |
+| dispersion | 60 | 0.004 | 0.006 | 0.020 | 53.333 | 0 |
+| solidity | 60 | -0.008 | 0.014 | 0.100 | 50.000 | 0 |
+
+The shorter metric and the wider circle nearly cancel on average (Rp −3.9 km)
+but not fix by fix (mean |ΔRp| = 30 km, up to 124 km).
+
+**Decision:** both options are adopted for version 3. Geodesic distances are
+the correct measure, and the geodesic circle is what the method states (a
+search radius of r_out km); the ellipse of 2.3 was an artefact of working in
+degrees. The sensitivity of the radii to the edge of the circle and of the ITCZ
+notch is a property of the method, to be reported as part of its uncertainty.

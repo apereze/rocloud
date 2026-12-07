@@ -36,11 +36,22 @@ def band(cfg: dict, top: float) -> Polygon:
     return Polygon([(lon0, 0), (lon0, top), (lon1, top), (lon1, 0)])
 
 
-def castle(lon: float, lat: float, r: float, top: float, cfg: dict) -> Polygon:
-    """Band up to ``top`` with the square notch of the storm (vertex order of 2.3)."""
+def _extent(r):
+    """(west, east, south) half sizes of the notch; a number means all equal."""
+    return (r, r, r) if np.isscalar(r) else tuple(r)
+
+
+def castle(lon: float, lat: float, r, top: float, cfg: dict) -> Polygon:
+    """Band up to ``top`` with the notch of the storm (vertex order of 2.3).
+
+    ``r`` is the half side of the square notch in degrees (2.3) or the extent
+    (west, east, south) of a geodesic search circle.
+    """
     lon0, lon1 = cfg["itcz"]["lon_range"]
-    return Polygon([(lon0, 0), (lon0, top), (lon - r, top), (lon - r, lat - r),
-                    (lon + r, lat - r), (lon + r, top), (lon1, top), (lon1, 0)])
+    west, east, south = _extent(r)
+    return Polygon([(lon0, 0), (lon0, top), (lon - west, top),
+                    (lon - west, lat - south), (lon + east, lat - south),
+                    (lon + east, top), (lon1, top), (lon1, 0)])
 
 
 def itcz_mask(lon: float, lat: float, r: float, circle: Polygon,

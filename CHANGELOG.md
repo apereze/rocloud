@@ -19,6 +19,17 @@ All notable changes to this project are documented here. The format follows
   3.2 km; 3 of 60 fixes jump (up to 206 km) because a vertex crosses the
   parallel of the centre (quadrant-boundary sensitivity of the method).
   `ir.time_rule: nearest_half_hour` changes nothing for fixes on the hour.
+- `rocloud.geodesy` and option `distance.method: geodesic` / `search.circle:
+  geodesic` (V2): WGS84 distances for the quadrant radii and for r_centroid in D,
+  geodesic search circle (its extent sizes the ITCZ notch) and geodesic arcs for
+  S. `scripts/compare_configs.py --cumulative` now reports the effect of each
+  step against the previous one.
+- V2 measured: geodesic distances shrink Rp by 24 km on average; the geodesic
+  circle (the 2.3 "circle" was an ellipse 2-9 % narrower east-west) admits more
+  clouds through the circle edge and the ITCZ notch and raises Rp by 19 km, with
+  jumps up to 526 km in single radii; together Rp −3.9 km on average, mean
+  |ΔRp| 30 km. `explain_fix_change.py` gains `--set` and works with invalid
+  contours.
 
 Planned:
 

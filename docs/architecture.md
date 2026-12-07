@@ -243,6 +243,16 @@ leaves them NaN.
 2.3.1: radii, Rp, A, D and S of the 60 regression fixes must equal the
 published values within 0.01 (their rounding unit), with the same missing values.
 
+## Geodesy (`rocloud.geodesy`, version 3)
+
+With `distance.method: geodesic` and `search.circle: geodesic` every distance is
+measured on the WGS84 ellipsoid with `pyproj.Geod`: the quadrant radii (centre to
+farthest vertex), r_centroid in D, the search circle (629 directions, as the 2.3
+circle) and the four arcs of S. 2.3 used sqrt(dlon² + dlat²) × 111.1 km, which
+overstates zonal distances by 1/cos(latitude). The ITCZ notch takes the extent
+of the geodesic circle (west, east and south edges) instead of a square of
+r/111.1 degrees. The quadrant boxes do not change.
+
 ## Output and command line (`rocloud.io`, `rocloud.cli`)
 
 `io.write(result, path, cfg)` writes the table of `run_storm` in

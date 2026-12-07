@@ -12,11 +12,13 @@ where not computed) and, for D and S, the cloud polygons of the whole storm
 ``dispersion`` (D)
     sum over clouds of (A_i / A) (r_centroid,i / R_q), with R_q the radius of
     the quadrant that strictly contains the cloud centroid (``quadrant_radius``,
-    2.3) or the outer radius (``r_out``, v3). Centroids are planar in lon/lat
-    and r_centroid uses 111.11 km per degree, as in 2.3.
+    2.3) or the outer radius (``r_out``, v3). Centroids are planar in lon/lat;
+    r_centroid uses 111.11 km per degree as in 2.3 (``planar_degrees``) or the
+    geodesic distance (``geodesic``).
 ``solidity`` (S)
     total cloud area / geodesic area of the polygon of four circular arcs with
-    the quadrant radii (``arc_polygon_v23``).
+    the quadrant radii (``arc_polygon_v23``); arcs in degrees (2.3) or geodesic
+    arcs, following ``distance.method``.
 
 In ``legacy_v23`` the radii of fixes without radii enter A, D and S as -9999,
 which is what 2.3 computed with (A = -0.0, D and S meaningless north of 35°N);
@@ -31,6 +33,7 @@ import pandas as pd
 import shapely
 from shapely.geometry import Polygon
 
+from . import geodesy
 from .segmentation import geodesic_area_km2
 
 MISSING = -9999.0
@@ -95,8 +98,11 @@ def dispersion(tracks: pd.DataFrame, radii: pd.DataFrame, clouds,
     cx, cy = shapely.get_x(cent), shapely.get_y(cent)
     lon = tracks["lon"].to_numpy(dtype=np.float64)[fix]
     lat = tracks["lat"].to_numpy(dtype=np.float64)[fix]
-    dx, dy = lon - cx, lat - cy
-    r_cent = np.sqrt(dx * dx + dy * dy) * cfg["distance"]["km_per_deg_dispersion"]
+    if cfg["distance"]["method"] == "geodesic":
+        r_cent = geodesy.distance_km(lon, lat, cx, cy)
+    else:
+        dx, dy = lon - cx, lat - cy
+        r_cent = np.sqrt(dx * dx + dy * dy) * cfg["distance"]["km_per_deg_dispersion"]
 
     r = _legacy_radii(radii).to_numpy(dtype=np.float64)
     q = np.empty(len(fix), dtype=int)
@@ -135,10 +141,12 @@ def solidity(tracks: pd.DataFrame, radii: pd.DataFrame, clouds,
     if cfg["metrics"]["solidity_denominator"] != "arc_polygon_v23":
         raise NotImplementedError("convex-hull solidity arrives in 3.0.0")
     r = _legacy_radii(radii).to_numpy(dtype=np.float64)
-    k = cfg["distance"]["km_per_deg_radii"]
+    geodesic = cfg["distance"]["method"] == "geodesic"
     cloud_area = pd.Series(clouds["area_km2"].to_numpy(dtype=np.float64),
                            index=clouds["fix"].to_numpy()).groupby(level=0).sum()
     for f, a in cloud_area.items():
-        arc = arc_polygon(tracks["lon"].iloc[f], tracks["lat"].iloc[f], r[f], k)
+        lon, lat = tracks["lon"].iloc[f], tracks["lat"].iloc[f]
+        arc = (geodesy.arc_polygon(lon, lat, r[f]) if geodesic else
+               arc_polygon(lon, lat, r[f], cfg["distance"]["km_per_deg_radii"]))
         out[f] = np.round(a / geodesic_area_km2([arc])[0], 2)
     return out
