@@ -366,3 +366,56 @@ under `pixel_edges` (r_sw −3.2 km on average): not yet verified fix by fix.
 Decision pending: separate the two effects with a connectivity option
 (corner-joined parts kept as one object) before choosing.
 
+## V4b. What one cloud is, and the area of a cloud (2026-12-07)
+
+Same base as V4. `segmentation.connectivity: 8` keeps the parts of a cloud
+joined through a corner pixel together (one `MultiPolygon`), as the OpenCV
+contours of 2.3 do; it works with `pixel_edges` only, because `make_valid`
+deletes the one-pixel links themselves.
+
+`pixel_edges` with connectivity 8 against the base:
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | 10.543 | 10.543 | 152.460 | 100.000 | 0 |
+| r_nw | 60 | 7.024 | 7.024 | 84.980 | 100.000 | 0 |
+| r_sw | 60 | 1.442 | 9.964 | 255.660 | 100.000 | 0 |
+| r_se | 60 | 14.309 | 14.309 | 279.820 | 100.000 | 0 |
+| r_mean | 60 | 8.329 | 10.307 | 71.740 | 100.000 | 0 |
+| asymmetry | 60 | -0.015 | 0.017 | 0.290 | 35.000 | 0 |
+| dispersion | 60 | 0.000 | 0.007 | 0.140 | 36.667 | 0 |
+| solidity | 60 | 0.009 | 0.011 | 0.050 | 86.667 | 0 |
+
+Connectivity 4 against 8, both with `pixel_edges`:
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | -4.805 | 4.805 | 152.930 | 5.000 | 0 |
+| r_nw | 60 | -1.592 | 1.592 | 49.470 | 13.333 | 0 |
+| r_sw | 60 | -4.629 | 13.308 | 375.630 | 13.333 | 0 |
+| r_se | 60 | -4.111 | 4.111 | 91.870 | 18.333 | 0 |
+| r_mean | 60 | -3.784 | 5.866 | 112.670 | 38.333 | 0 |
+| asymmetry | 60 | 0.002 | 0.007 | 0.190 | 11.667 | 0 |
+| dispersion | 60 | 0.003 | 0.004 | 0.150 | 11.667 | 0 |
+| solidity | 60 | 0.001 | 0.004 | 0.050 | 23.333 | 0 |
+
+Splitting clouds at corner contacts explains the 376-km jump in r_sw of V4
+(375.6 km here) and Rp −3.8 km. The two effects add up to the V4 result
+(+8.3 − 3.8 = +4.5 km), as they must by construction.
+
+With the clouds kept whole, `pixel_edges` still raises Rp by 8.3 km, more than
+the half pixel of the outline (2-3 km), with jumps up to 280 km. The likely
+reason is the area filter: the contour through the pixel centres encloses about
+half a pixel less along the whole perimeter (a 7 x 7 pixel block, about
+800 km², has a contour of 6 x 6 pixels, 27 % less), so clouds of 800-1100 km²
+of pixels that 2.3 left out now count. Not verified fix by fix.
+
+Decision. The 800 km² threshold of ROCLOUD was set on the area of the contour
+through the pixel centres (confirmed by A. Pérez-Estrada, who produced the
+database), and the radii are distances to that contour. The contour of OpenCV
+therefore stays the definition of the cloud edge in version 3
+(`segmentation.polygons: opencv_raw`, connectivity 8 implied); `make_valid`
+(deletes filaments and splits clouds) and `pixel_edges` (different area and
+edge) are not adopted. The dependence on `buffer(0)` and the GEOS version comes
+only from the ITCZ cut, which is addressed in V4c.
+

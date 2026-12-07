@@ -42,6 +42,7 @@ itcz:
   enabled: true
   lat_max_deg: 10.0                        # (v3) band of the 2024 article
   north_branch: false                      # (v3) no cut when the circle misses the band
+  cut_method: polygon                      # (V4c, under evaluation) polygon | pixels
   lon_range: [-130.0, -10.0]
 
 quadrants:

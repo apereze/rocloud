@@ -9,7 +9,10 @@ into the cloud polygons that ROCLOUD measures, in the order of ROCLOUD 2.3
 3. contour pixels to longitude/latitude (``ir.grid``) and polygons
    (``segmentation.polygons``, see below);
 4. polygons that intersect the search circle of radius ``r_out``;
-5. ITCZ cut (``rocloud.itcz``), split of multipolygons, intersection test again;
+5. ITCZ cut (``rocloud.itcz``), split of multipolygons, intersection test again.
+   With ``itcz.cut_method: pixels`` (v3 candidate) the cut is made on the mask
+   instead, before step 2: the pixels whose centre lies in the ITCZ area are set
+   clear, so the contours never need a geometric difference or a repair;
 6. geodesic area (WGS84) and polygons of at least ``min_area_km2``;
 7. (version 3) with ``search.min_inside_fraction`` > 0, a polygon counts only if
    at least that share of its area lies inside the search circle, or at least
@@ -108,6 +111,25 @@ def _regular_step(x, name: str) -> float:
     return float(step)
 
 
+def grid_transform(lon, lat):
+    """Affine transform (pixel corners) of the regular grid ``lon`` x ``lat``."""
+    from rasterio.transform import Affine
+
+    dx, dy = _regular_step(lon, "lon"), _regular_step(lat, "lat")
+    return Affine(dx, 0.0, float(lon[0]) - dx / 2, 0.0, dy, float(lat[0]) - dy / 2)
+
+
+def pixels_inside(geom, lon, lat) -> np.ndarray:
+    """Boolean image: pixels of the grid whose centre lies inside ``geom``."""
+    from rasterio import features
+
+    if not geom.is_valid:
+        geom = shapely.make_valid(geom)
+    return features.geometry_mask([geom], out_shape=(len(lat), len(lon)),
+                                  transform=grid_transform(lon, lat),
+                                  all_touched=False, invert=True)
+
+
 def pixel_edge_polygons(mask, lon, lat) -> np.ndarray:
     """Outlines of the groups of cloud pixels connected through their edges.
 
@@ -117,11 +139,8 @@ def pixel_edge_polygons(mask, lon, lat) -> np.ndarray:
     external contours of OpenCV.
     """
     from rasterio import features
-    from rasterio.transform import Affine
 
-    dx, dy = _regular_step(lon, "lon"), _regular_step(lat, "lat")
-    transform = Affine(dx, 0.0, float(lon[0]) - dx / 2,
-                       0.0, dy, float(lat[0]) - dy / 2)
+    transform = grid_transform(lon, lat)
     mask = np.ascontiguousarray(mask, dtype=bool)
     shells = [Polygon(geom["coordinates"][0]) for geom, _ in features.shapes(
         mask.astype(np.uint8), mask=mask, connectivity=4, transform=transform)]
@@ -301,18 +320,23 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float, cfg: dict,
     if not np.isfinite(r_out_km):
         return done(empty_clouds())
     seg = cfg["segmentation"]
+    lat_px, lon_px = tb["lat"].values, tb["lon"].values
     mask = cloud_mask(tb.values, seg["tb_threshold_c"],
                       seg["drop_coldest_when_complete"])
-    geoms = contour_polygons(mask, cfg, tb["lat"].values, tb["lon"].values)
     circle, extent = search_circle(lon, lat, r_out_km, cfg)
-    stages.update(contours=geoms, circle=circle, extent=extent,
-                  itcz_mask=itcz.itcz_mask(lon, lat, extent, circle, cfg)
-                  if cfg["itcz"]["enabled"] else None)
+    itcz_area = (itcz.itcz_mask(lon, lat, extent, circle, cfg)
+                 if cfg["itcz"]["enabled"] else None)
+    on_pixels = cfg["itcz"].get("cut_method", "polygon") == "pixels"
+    if on_pixels and itcz_area is not None:
+        mask &= ~pixels_inside(itcz_area, lon_px, lat_px)
+    geoms = contour_polygons(mask, cfg, lat_px, lon_px)
+    stages.update(contours=geoms, circle=circle, extent=extent, itcz_mask=itcz_area)
     geoms = geoms[shapely.intersects(geoms, circle)] if len(geoms) else geoms
     stages["touching"] = geoms
     if len(geoms) == 0:
         return done(empty_clouds())
-    geoms = itcz.cut(geoms, lon, lat, extent, circle, cfg)
+    if not on_pixels:
+        geoms = itcz.cut(geoms, lon, lat, extent, circle, cfg)
     if len(geoms):
         geoms = (shapely.get_parts(geoms) if seg["polygons"] == "opencv_raw"
                  else _clouds_of(geoms, cfg))

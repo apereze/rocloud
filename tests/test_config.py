@@ -88,3 +88,10 @@ def test_make_valid_cannot_keep_corner_joined_clouds():
     cfg = deep_merge(load_config(LEGACY), {"segmentation": {"polygons": "make_valid"}})
     with pytest.raises(ConfigError, match="needs segmentation.connectivity"):
         validate(cfg)
+
+
+def test_pixel_cut_needs_the_image_grid():
+    cfg = deep_merge(load_config(LEGACY), {"itcz": {"cut_method": "pixels"}})
+    with pytest.raises(ConfigError, match="needs ir.grid"):
+        validate(cfg)
+    validate(deep_merge(cfg, {"ir": {"grid": "file"}}))

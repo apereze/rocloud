@@ -78,6 +78,16 @@ All notable changes to this project are documented here. The format follows
   corner pixel, as one cloud (`MultiPolygon`) for the area filter and the inside
   rule, before and after the ITCZ cut; `4` makes every polygon a cloud.
   `explain_fix_change.py` reads the vertices of every part.
+- V4b measured: with connectivity 8, `pixel_edges` raises Rp by 8.3 km;
+  splitting at corners (connectivity 4) lowers it by 3.8 km and causes the
+  376-km jump of V4. Decision: the 800 km² threshold and the radii of ROCLOUD
+  refer to the contour through the pixel centres, so `opencv_raw` stays the
+  cloud edge of version 3; `make_valid` and `pixel_edges` are not adopted.
+- Option `itcz.cut_method` (V4c): `polygon` (2.3, geometric difference after
+  repairing every invalid contour of the fix with `buffer(0)`) or `pixels` (the
+  pixels whose centre lies in the ITCZ area are cleared before the contours are
+  traced: no geometric difference, no repair, no dependence on GEOS). `pixels`
+  needs `ir.grid: file`.
 
 Planned:
 

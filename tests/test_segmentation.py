@@ -162,6 +162,31 @@ def test_cloud_inside_a_clear_hole_is_not_counted_twice():
         assert len(out) == 1, method
 
 
+def test_itcz_cut_on_pixels_matches_the_polygon_cut():
+    # storm at 10.9N; a cloud bar from 9.1N to 10.9N west of it crosses the top of
+    # the ITCZ band (10N) and enters the notch below the storm
+    cloud = np.zeros((400, 300), dtype=bool)
+    cloud[250:300, 0:101] = True
+    lon, lat = -130 + 150 * STEP, 300 * STEP
+    out, stages = {}, {}
+    for method in ("polygon", "pixels"):
+        cfg = deep_merge(V4_CFG, {"itcz": {"enabled": True, "lat_max_deg": 10.0,
+                                           "north_branch": False,
+                                           "cut_method": method}})
+        out[method], stages[method] = segmentation.cloud_polygons(
+            _image(cloud), lon, lat, 300.0, cfg, return_stages=True)
+    area = stages["pixels"]["itcz_mask"]
+    assert area is not None
+    assert len(out["pixels"]) == len(out["polygon"]) == 1
+    # no vertex left inside the ITCZ area, polygons as traced (no repair needed)
+    xy = shapely.get_coordinates(np.array(out["pixels"].geometry))
+    assert not shapely.contains_xy(area, xy[:, 0], xy[:, 1]).any()
+    assert shapely.is_valid(np.array(out["pixels"].geometry)).all()
+    # the two cuts differ by less than one row of pixels along the cut
+    assert out["pixels"]["area_km2"].sum() == pytest.approx(
+        out["polygon"]["area_km2"].sum(), rel=0.05)
+
+
 def test_pixel_edges_needs_a_regular_grid():
     with pytest.raises(ValueError, match="regular"):
         segmentation._regular_step(np.array([0.0, 1.0, 3.0]), "lon")

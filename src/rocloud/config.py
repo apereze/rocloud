@@ -37,6 +37,7 @@ CHOICES = {
     "itcz.north_branch": {True, False},
     "segmentation.polygons": {"opencv_raw", "make_valid", "pixel_edges"},
     "segmentation.connectivity": {4, 8},
+    "itcz.cut_method": {"polygon", "pixels"},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {
@@ -48,6 +49,7 @@ REQUIRES = {
 # options that only work together with a given value of another option
 COMPATIBLE = {
     ("segmentation.polygons", "pixel_edges"): ("ir.grid", {"file"}),
+    ("itcz.cut_method", "pixels"): ("ir.grid", {"file"}),
     ("segmentation.connectivity", 4): ("segmentation.polygons",
                                        {"make_valid", "pixel_edges"}),
     # make_valid deletes the one-pixel links, it cannot keep corner-joined clouds

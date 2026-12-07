@@ -33,6 +33,7 @@ search:
 itcz:
   lat_max_deg: 15.0                        # the code used 15N, the article says 10N
   north_branch: true                       # cut at 15.1N even if the circle misses the band
+  cut_method: polygon                      # geometric difference, buffer(0) on invalid contours
 
 distance:
   method: planar_degrees
