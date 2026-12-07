@@ -6,6 +6,8 @@ touch the search circle, after the ITCZ cut, final polygons with area), and
 lists the clouds that enter or leave the result with the threshold responsible:
 
 - ``area``: the cloud exists in both, but its area crosses ``min_area_km2``;
+- ``inside rule``: it fails the v3 rule (share or area inside the search
+  circle, or covering the centre) in one run only;
 - ``circle``: it touches the search circle in one configuration only;
 - ``itcz``: it is removed by the ITCZ cut in one configuration only;
 - ``mask``: its contour exists in one configuration only.
@@ -34,7 +36,7 @@ import numpy as np
 import shapely
 import yaml
 
-from rocloud import itcz, mergir, segmentation
+from rocloud import mergir, segmentation
 from rocloud.config import REPO_ROOT, load_config, validate
 from rocloud.radii import QUADRANTS, distances_km, quadrant_masks, quadrant_radii
 from rocloud.tracks import read_tracks
@@ -51,23 +53,20 @@ def set_dotted(cfg, dotted, value):
 
 
 def stages(tb, fix, cfg):
-    """Polygons of every stage of ``segmentation.cloud_polygons``."""
-    seg = cfg["segmentation"]
-    mask = segmentation.cloud_mask(tb.values, seg["tb_threshold_c"],
-                                   seg["drop_coldest_when_complete"])
-    contours = segmentation.find_contours(mask, seg["min_contour_points"])
-    polys = np.array([shapely.Polygon(segmentation.pixel_to_lonlat(
-        c, cfg, tb["lat"].values, tb["lon"].values)) for c in contours], dtype=object)
-    circle, r_deg = segmentation.search_circle(fix.lon, fix.lat, fix.r_out_km, cfg)
-    touching = polys[shapely.intersects(polys, circle)]
-    cut = itcz.cut(touching, fix.lon, fix.lat, r_deg, circle, cfg)
-    parts = shapely.get_parts(cut) if len(cut) else cut
-    parts = parts[shapely.intersects(parts, circle)] if len(parts) else parts
-    area = segmentation.geodesic_area_km2(parts) if len(parts) else np.array([])
-    keep = area >= seg["min_area_km2"]
-    return {"contours": polys, "touching": touching, "parts": parts,
-            "area": area, "final": parts[keep], "final_area": area[keep],
-            "circle": circle}
+    """Intermediate polygons of ``segmentation.cloud_polygons`` for one fix."""
+    clouds, st = segmentation.cloud_polygons(tb, fix.lon, fix.lat, fix.r_out_km, cfg,
+                                             return_stages=True)
+    empty = np.array([], dtype=object)
+    for key in ("contours", "touching", "parts"):
+        st.setdefault(key, empty)
+    for key in ("area", "inside_area_km2", "inside_fraction"):
+        st.setdefault(key, np.array([]))
+    st.setdefault("contains_center", np.array([], dtype=bool))
+    st.setdefault("kept", np.array([], dtype=bool))
+    st["final"] = np.asarray(clouds.geometry, dtype=object)
+    st["final_area"] = clouds["area_km2"].to_numpy()
+    st["final_fraction"] = clouds["inside_fraction"].to_numpy()
+    return st
 
 
 def best_match(geom, candidates):
@@ -84,11 +83,21 @@ def best_match(geom, candidates):
     return k if overlap[k] > 0 else None
 
 
-def reason(geom, other, min_area):
+def reason(geom, other, other_cfg):
     """Threshold that keeps ``geom`` out of the other run."""
+    min_area = other_cfg["segmentation"]["min_area_km2"]
+    min_frac = other_cfg["search"].get("min_inside_fraction", 0.0)
     k = best_match(geom, other["parts"])
     if k is not None:
-        return f"area: {other['area'][k]:.1f} km2 there (min {min_area})"
+        area, frac = other["area"][k], other["inside_fraction"][k]
+        if area < min_area:
+            return f"area: {area:.1f} km2 there (min {min_area})"
+        if not other["kept"][k]:
+            return (f"inside rule: {frac:.2f} of its area and "
+                    f"{other['inside_area_km2'][k]:.0f} km2 inside the circle, "
+                    f"covers centre: {bool(other['contains_center'][k])} "
+                    f"(min fraction {min_frac})")
+        return f"split or merged differently there ({area:.1f} km2, {frac:.2f} inside)"
     if best_match(geom, other["touching"]) is not None:
         return "itcz: removed by the ITCZ cut there"
     if best_match(geom, other["contours"]) is not None:
@@ -155,16 +164,16 @@ def main():
         print(f"  {label}: {len(runs[label]['final'])} clouds, radii "
               + ", ".join(f"{q}={v:.2f}" for q, v in zip(QUADRANTS, r, strict=True)))
 
-    min_area = base["segmentation"]["min_area_km2"]
+    cfgs = {"base": base, "new": new}
     for this, other in (("new", "base"), ("base", "new")):
         for j, geom in enumerate(runs[this]["final"]):
             if best_match(geom, runs[other]["final"]) is None:
                 c = shapely.centroid(geom)
                 print(f"  only in {this}: cloud {j}, {runs[this]['final_area'][j]:.1f} "
-                      f"km2 at ({c.y:.2f}, {c.x:.2f}) -> "
-                      + reason(geom, runs[other], min_area))
+                      f"km2, {runs[this]['final_fraction'][j]:.2f} inside, at "
+                      f"({c.y:.2f}, {c.x:.2f}) -> "
+                      + reason(geom, runs[other], cfgs[other]))
 
-    cfgs = {"base": base, "new": new}
     far = {label: farthest(runs[label]["final"], fix, cfgs[label]) for label in runs}
     print("  quadrant  run   radius_km  cloud  vertex (lat, lon)   km to boundary")
     for q in QUADRANTS:

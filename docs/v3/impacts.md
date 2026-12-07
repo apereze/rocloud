@@ -118,3 +118,51 @@ the correct measure, and the geodesic circle is what the method states (a
 search radius of r_out km); the ellipse of 2.3 was an artefact of working in
 degrees. The sensitivity of the radii to the edge of the circle and of the ITCZ
 notch is a property of the method, to be reported as part of its uncertainty.
+
+## V3. ITCZ band 0-10°N (2026-12-07)
+
+Sample: the 60 regression fixes. Base: `legacy_v23` with V1 and V2 adopted.
+
+### `itcz.lat_max_deg: 10.0`
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | 10.728 | 10.728 | 477.900 | 6.667 | 0 |
+| r_nw | 60 | 11.735 | 11.735 | 271.480 | 10.000 | 0 |
+| r_sw | 60 | 51.136 | 51.136 | 431.410 | 35.000 | 0 |
+| r_se | 60 | 9.270 | 9.270 | 174.580 | 10.000 | 0 |
+| r_mean | 60 | 20.718 | 20.718 | 181.220 | 40.000 | 0 |
+| asymmetry | 60 | 0.020 | 0.025 | 0.280 | 33.333 | 0 |
+| dispersion | 60 | 0.005 | 0.007 | 0.090 | 26.667 | 0 |
+| solidity | 60 | -0.006 | 0.007 | 0.070 | 28.333 | 0 |
+
+Clouds between 10 and 15°N are no longer taken as ITCZ convection, so radii only
+grow, mostly to the south. The effect depends on latitude: John 2024 (11 fixes
+south of 15°N) gains 39 km of Rp on average (r_sw +87 km; 15 of 28 fixes
+change), Alex 2010 (16-24°N) 5 km (9 of 32 fixes, those whose circle reaches the
+band).
+
+**Decision:** adopted (the band of the 2024 article; decided on 2026-12-07).
+
+## V3b. Minimum share of a cloud inside the search circle (preliminary)
+
+Base: `legacy_v23` with V1, V2 and V3 adopted. Each value against that base.
+
+| `min_inside_fraction` | Rp mean diff (km) | fixes with Rp changed | radii dropping > 200 km |
+|---|---|---|---|
+| 0.10 | −31.9 | 17 / 60 | 20 |
+| 0.25 | −54.0 | 28 / 60 | 30 |
+| 0.50 | −84.0 | 39 / 60 | 44 |
+
+Full tables in `outputs/diagnostics/impact_20261207_145119.md`.
+
+**Problem found:** a share of area alone removes the main cloud mass of the
+storm when it is much larger than the search circle. With 0.5, Alex 2010 fix 1
+loses 515 km of Rp and all four radii fall at once (up to 780 km): the cloud
+that covers the centre has most of its area outside a circle of r_out = 640 km.
+Two safeguards were added as options, to be measured before choosing values:
+`search.keep_center_cloud` (the cloud covering the centre always counts) and
+`search.min_inside_area_km2` (a cloud also counts with that much area inside the
+circle, whatever its share).
+
+**Decision:** pending (rerun with the safeguards and inspect figures).

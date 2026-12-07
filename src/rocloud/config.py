@@ -33,12 +33,20 @@ CHOICES = {
     "metrics.solidity_denominator": {"arc_polygon_v23", "convex_hull"},
     "output.format": {"database", "legacy_v23_dat", "extension_2025_csv", "netcdf"},
     "output.mws": {"kt", "kmh_truncated"},
+    "search.keep_center_cloud": {True, False},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {
     ("ir.grid", "legacy_fixed"): ["ir.legacy_grid"],
     ("distance.method", "planar_degrees"): [
         "distance.km_per_deg_radii", "distance.km_per_deg_dispersion"],
+}
+
+
+# numeric options and their allowed closed interval
+RANGES = {
+    "search.min_inside_fraction": (0.0, 1.0),
+    "search.min_inside_area_km2": (0.0, 1.0e7),
 }
 
 
@@ -76,6 +84,10 @@ def validate(cfg: dict) -> None:
         if get(cfg, dotted) == value:
             for other in needed:
                 get(cfg, other)
+    for dotted, (lo, hi) in RANGES.items():
+        value = get(cfg, dotted)
+        if not isinstance(value, int | float) or not lo <= value <= hi:
+            raise ConfigError(f"{dotted} = {value!r}; must be a number in [{lo}, {hi}]")
 
 
 def load_config(experiment: str | Path | None = None,

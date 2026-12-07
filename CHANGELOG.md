@@ -30,6 +30,22 @@ All notable changes to this project are documented here. The format follows
   jumps up to 526 km in single radii; together Rp −3.9 km on average, mean
   |ΔRp| 30 km. `explain_fix_change.py` gains `--set` and works with invalid
   contours.
+- Option `search.min_inside_fraction` (V3b): a cloud counts, whole, only if at
+  least that share of its geodesic area lies inside the search circle (0 = 2.3).
+  Every cloud carries `inside_fraction`. `cloud_polygons(..., return_stages=True)`
+  returns the intermediate polygons; `explain_fix_change.py` uses them and
+  reports the new reason `fraction`. `scripts/plot_fix.py` draws one fix (IR,
+  circle, ITCZ area, clouds kept and left out, radii), one or two panels.
+  Numeric options are range-checked (`RANGES` in `rocloud.config`).
+- V3 measured and adopted: ITCZ band 0-10°N raises Rp by 21 km on average
+  (39 km in John 2024, 5 km in Alex 2010).
+- V3b: a share of area alone removes the main cloud of the storm when it is much
+  larger than the circle (Alex 2010 fix 1: Rp −515 km with 0.5). New options
+  `search.keep_center_cloud` and `search.min_inside_area_km2` relax the rule
+  (a cloud counts if it meets the share, or the area inside, or covers the
+  centre); clouds carry `inside_area_km2` and `contains_center`.
+  `plot_fix.py` fixed (no `equals` predicate in `STRtree`): the segmentation
+  stages now include which polygons are kept.
 
 Planned:
 

@@ -30,6 +30,11 @@ segmentation:
 
 search:
   circle: geodesic                         # (v3) geodesic circle of radius r_out
+  min_inside_fraction: 0.0                 # (v3) share of a cloud inside the circle for it
+                                           # to count; 0 = touching is enough (2.3).
+                                           # Value to be chosen in step V3b.
+  min_inside_area_km2: 0.0                 # (v3) ...or this area inside the circle (0 = off)
+  keep_center_cloud: false                 # (v3) ...or the cloud covers the storm centre
 
 itcz:
   enabled: true

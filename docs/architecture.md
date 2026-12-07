@@ -158,6 +158,7 @@ Steps, in the order of 2.3, with the function that replaces each old one:
 | 5. ITCZ cut | `rectificacion` | `itcz.cut` | see below |
 | 6. Split and filter | `gdf_explode`, `intersects` | `shapely.get_parts` | parts that no longer intersect the circle are dropped |
 | 7. Area | `areapoly`, `cal_pol` | `geodesic_area_km2` | `pyproj.Geod(ellps="WGS84")`; polygons ≥ 800 km² |
+| 8. Inside fraction (v3) | — | `inside_fraction` | share of the geodesic area of each cloud inside the search circle, stored as `inside_fraction`; with `search.min_inside_fraction` > 0 clouds below it are left out. 2.3 counts a cloud whole as soon as it touches the circle (0); a cloud that is kept still counts whole, so radii can exceed r_out |
 
 **ITCZ cut.** Clouds between the equator and `itcz.lat_max_deg` (15°N in 2.3,
 10°N in v3) are taken as ITCZ convection, except in a square notch of half side
@@ -193,6 +194,12 @@ differs in one fix and the quadrant radii obtained from each set.
 What disappears: building GeoDataFrames fix by fix with `pd.concat`, the
 `geopandas.overlay` machinery for a single mask polygon, and the deprecated
 `GeoDataFrame.explode` default.
+
+`cloud_polygons(..., return_stages=True)` also returns the intermediate
+polygons (contours, clouds touching the circle, after the ITCZ cut, areas and
+inside fractions, the circle and the ITCZ mask). `scripts/explain_fix_change.py`
+and `scripts/plot_fix.py` use them, so the diagnostics follow exactly the same
+procedure as the computation.
 
 Tests: the threshold in float32, the coldest-pixel quirk, the fixed grid of
 `convcoor`, a synthetic cloud disk and the castle vertices; and the regression,

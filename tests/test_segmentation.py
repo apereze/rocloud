@@ -57,6 +57,53 @@ def test_disk_gives_one_polygon_of_expected_area():
     assert 7.5e4 < out["area_km2"].iloc[0] < 8.4e4
 
 
+def test_min_inside_fraction_drops_clouds_that_barely_touch():
+    dx = 0.036392212
+    yy, xx = np.mgrid[0:400, 0:600]
+    cx, cy = 150, 200
+    r_out = 300.0
+    r_px = r_out / 111.1 / dx                    # radius of the 2.3 circle in pixels
+    inner = (xx - cx) ** 2 + (yy - cy) ** 2 <= 20**2
+    edge = (xx - (cx + r_px + 25)) ** 2 + (yy - cy) ** 2 <= 30**2  # 5 px inside
+    tb = np.where(inner | edge, 200.0, 290.0).astype(np.float32)
+    tb[0, 0] = np.nan
+    tb = xr.DataArray(tb, dims=("lat", "lon"),
+                      coords={"lat": np.arange(400) * 0.036388397,
+                              "lon": -130 + np.arange(600) * dx})
+    lon, lat = -130 + cx * dx, cy * 0.036388397
+    no_itcz = deep_merge(CFG, {"itcz": {"enabled": False}})
+    touching = segmentation.cloud_polygons(tb, lon, lat, r_out, no_itcz)
+    assert len(touching) == 2                    # 2.3: touching is enough
+    frac = np.sort(touching["inside_fraction"].to_numpy())
+    assert frac[0] < 0.1 and frac[1] == pytest.approx(1.0)
+    strict = deep_merge(no_itcz, {"search": {"min_inside_fraction": 0.25}})
+    kept = segmentation.cloud_polygons(tb, lon, lat, r_out, strict)
+    assert len(kept) == 1 and kept["inside_fraction"].iloc[0] == pytest.approx(1.0)
+
+
+def test_large_center_cloud_survives_the_inside_rule():
+    dx = 0.036392212
+    yy, xx = np.mgrid[0:400, 0:600]
+    cx, cy = 150, 200
+    big = (xx - cx) ** 2 + (yy - cy) ** 2 <= 120**2  # ~485 km, circle ~300 km
+    tb = np.where(big, 200.0, 290.0).astype(np.float32)
+    tb[0, 0] = np.nan
+    tb = xr.DataArray(tb, dims=("lat", "lon"),
+                      coords={"lat": np.arange(400) * 0.036388397,
+                              "lon": -130 + np.arange(600) * dx})
+    lon, lat = -130 + cx * dx, cy * 0.036388397
+    base = deep_merge(CFG, {"itcz": {"enabled": False},
+                            "search": {"min_inside_fraction": 0.5}})
+    alone = segmentation.cloud_polygons(tb, lon, lat, 300.0, base)
+    assert len(alone) == 0                       # only ~38 % of it is inside
+    center = deep_merge(base, {"search": {"keep_center_cloud": True}})
+    kept = segmentation.cloud_polygons(tb, lon, lat, 300.0, center)
+    assert len(kept) == 1 and bool(kept["contains_center"].iloc[0])
+    by_area = deep_merge(base, {"search": {"min_inside_area_km2": 5.0e4}})
+    kept = segmentation.cloud_polygons(tb, lon, lat, 300.0, by_area)
+    assert len(kept) == 1 and kept["inside_area_km2"].iloc[0] > 5.0e4
+
+
 def test_itcz_castle_has_the_vertices_of_2_3():
     c = itcz.castle(-99.2, 12.2, 5.0, 15.0, CFG)
     np.testing.assert_allclose(np.array(c.exterior.coords)[:-1], [

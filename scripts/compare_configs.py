@@ -13,7 +13,9 @@ Examples (repository root, environment ``rocloud``):
     python scripts/compare_configs.py --cumulative \\
         --change ir.grid=file --change itcz.lat_max_deg=10.0
 
-Without ``--tracks`` the two regression storms are used (Alex 2010, John 2024).
+``--set KEY=VALUE`` modifies the base itself (for example, to measure a step
+on top of the changes already adopted). Without ``--tracks`` the two regression
+storms are used (Alex 2010, John 2024).
 Values are parsed as YAML (``10.0``, ``true``, ``kt``). Tables are printed in
 Markdown and saved, with the per-fix differences, to ``outputs/diagnostics``.
 """
@@ -103,6 +105,8 @@ def main():
                         default=REPO_ROOT / "configs/experiments/legacy_v23.yaml")
     parser.add_argument("--change", type=parse_change, action="append",
                         required=True, help="KEY=VALUE, repeatable")
+    parser.add_argument("--set", type=parse_change, action="append", default=[],
+                        help="KEY=VALUE applied to the base and every scenario")
     parser.add_argument("--cumulative", action="store_true",
                         help="apply the changes one after another")
     parser.add_argument("--tracks", type=Path, nargs="+")
@@ -112,6 +116,9 @@ def main():
     args = parser.parse_args()
 
     base_cfg = load_config(args.base)
+    for key, value in args.set:
+        base_cfg = set_dotted(base_cfg, key, value)
+    validate(base_cfg)
     pairs = ([(p, args.mws_unit) for p in args.tracks] if args.tracks
              else DEFAULT_TRACKS)
     tracks_list = [read_tracks(p, mws_unit=u) for p, u in pairs]
@@ -124,7 +131,9 @@ def main():
         label = ("+ " if args.cumulative else "") + f"{key}={value}"
         scenarios.append((label, cfg))
 
-    print(f"base: {args.base.name}, storms: "
+    print(f"base: {args.base.name}"
+          + (" + " + ", ".join(f"{k}={v}" for k, v in args.set) if args.set else "")
+          + ", storms: "
           f"{', '.join(t['storm_id'].iloc[0] for t in tracks_list)}", flush=True)
     base = run_all(tracks_list, base_cfg, args.workers)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -144,7 +153,9 @@ def main():
     if args.cumulative and len(scenarios) > 1:
         report.append("### all changes vs base\n\n" + markdown(effect(base, new)))
 
-    text = f"# Effect of configuration changes ({stamp})\n\nBase: `{args.base}`\n\n"
+    sets = ", ".join(f"`{k}={v}`" for k, v in args.set)
+    text = (f"# Effect of configuration changes ({stamp})\n\nBase: `{args.base}`"
+            + (f" with {sets}" if sets else "") + "\n\n")
     text += "\n\n".join(report) + "\n"
     print("\n" + text)
     (args.out / f"impact_{stamp}.md").write_text(text)
