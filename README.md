@@ -14,8 +14,10 @@ for 191 North Atlantic and 336 eastern North Pacific TCs over the Middle America
 of ROCLOUD 3, which will cover every TC track with MERGIR coverage (1998 onwards)
 with geodesic distances and a homogeneous outer radius.
 
-> **Status.** `v2.3.0` contains the original code in `legacy/` and the regression
-> references. The installable package (`src/rocloud`) is under construction.
+> **Status.** `v2.3.1` is ROCLOUD 2.3 rewritten as an installable package with
+> current libraries (`src/rocloud`, command `rocloud`). With
+> `configs/experiments/legacy_v23.yaml` it reproduces the published database
+> exactly in the regression cases. The method changes of ROCLOUD 3 come next.
 
 ## Data
 
