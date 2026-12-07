@@ -3,6 +3,62 @@
 Tables produced by `scripts/compare_configs.py`; jumps explained with
 `scripts/explain_fix_change.py`. Differences are new − base.
 
+## Summary: all adopted changes against `legacy_v23` (2026-12-07)
+
+Cumulative run of `scripts/compare_configs.py --cumulative` with the changes
+adopted so far, each applied on top of the previous one (base with
+`search.min_inside_area_km2=5000` and `search.keep_center_cloud=true`, which do
+nothing while `search.min_inside_fraction` is 0). Sample: the 60 regression
+fixes (Alex 2010, John 2024). Per-fix differences in
+`outputs/diagnostics/impact_20261207_151837_per_fix.csv`.
+
+| step | change | mean_diff Rp (km) | mean_abs_diff Rp (km) | fixes changed (%) |
+|---|---|---|---|---|
+| V1 | `ir.grid: file` | +0.3 | 1.5 | 100 |
+| V2 | `distance.method: geodesic` | −23.6 | 23.6 | 100 |
+| V2 | `search.circle: geodesic` | +19.5 | 19.5 | 67 |
+| V3 | `itcz.lat_max_deg: 10.0` | +20.7 | 20.7 | 40 |
+| V3b | `search.min_inside_fraction: 0.25` (provisional) | −30.2 | 30.2 | 37 |
+| V3c | `itcz.north_branch: false` | +25.1 | 25.5 | 50 |
+| | **all, against `legacy_v23`** | **+11.6** | **50.3** | **100** |
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | -39.447 | 61.618 | 478.120 | 100.000 | 0 |
+| r_nw | 60 | -24.260 | 41.156 | 494.420 | 100.000 | 0 |
+| r_sw | 60 | 86.849 | 111.988 | 851.760 | 100.000 | 0 |
+| r_se | 60 | 23.440 | 56.720 | 588.980 | 100.000 | 0 |
+| r_mean | 60 | 11.647 | 50.327 | 341.460 | 100.000 | 0 |
+| asymmetry | 60 | 0.017 | 0.063 | 0.260 | 90.000 | 0 |
+| dispersion | 60 | 0.005 | 0.016 | 0.080 | 76.667 | 0 |
+| solidity | 60 | -0.006 | 0.016 | 0.100 | 66.667 | 0 |
+
+The step means add up to the total (+11.6 km) by construction: every step is
+evaluated on the same 60 fixes and no fix gains or loses radii
+(`missing_changed` = 0), so the mean of the summed differences is the sum of the
+means. This is a bookkeeping identity, not a check of the method.
+
+The mean absolute differences do not add up: the steps sum to 121 km of
+movement in Rp, but the net change per fix is 50 km. More than half of what the
+individual steps move cancels within the same fix (mainly the geodesic circle
+and the two ITCZ changes adding southern cloud, and the inside-fraction rule
+removing part of it). The small net mean therefore hides a typical change of
+50 km per fix (maximum 341 km); v3 is not "2.3 plus 12 km".
+
+The change is a redistribution between quadrants. The northern radii shrink
+(NE −39 km, NW −24 km), mostly from the geodesic distance, which removes the
+overestimate of zonal distances of the planar degree metric. The southern radii
+grow (SW +87 km, SE +23 km), from the geodesic circle, the ITCZ limit at 10°N
+and the removal of the north branch, partly offset by the inside-fraction rule.
+Asymmetry rises by 0.017 on average.
+
+Caveats. Two storms only, both at low latitude and close to the ITCZ, where V3
+and V3c act most; for storms north of about 25°N the ITCZ steps will matter
+less and the geodesic distance more, so the sign of the net mean may differ
+there (confidence that +12 km carries over to the database: 0.3). The V3b
+values are provisional. A season per basin (V9 sample) is needed before
+quoting a database-wide effect.
+
 ## V1. Image coordinates and image time (2026-12-07)
 
 Sample: the 60 regression fixes (Alex 2010, John 2024).
