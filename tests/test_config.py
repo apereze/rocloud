@@ -82,3 +82,9 @@ def test_edge_connectivity_needs_new_polygons():
     with pytest.raises(ConfigError, match="needs segmentation.polygons"):
         validate(cfg)
     validate(deep_merge(cfg, {"segmentation": {"polygons": "make_valid"}}))
+
+
+def test_make_valid_cannot_keep_corner_joined_clouds():
+    cfg = deep_merge(load_config(LEGACY), {"segmentation": {"polygons": "make_valid"}})
+    with pytest.raises(ConfigError, match="needs segmentation.connectivity"):
+        validate(cfg)

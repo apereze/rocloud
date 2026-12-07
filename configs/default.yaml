@@ -28,6 +28,7 @@ segmentation:
   min_contour_points: 11                   # 2.3 keeps contours with more than 10 points
   polygons: opencv_raw                     # (V4, under evaluation) opencv_raw | make_valid | pixel_edges
   connectivity: 8                          # (V4b) parts joined through a corner pixel are one cloud
+                                           # (make_valid needs 4)
   min_area_km2: 800.0                      # geodesic area, WGS84
 
 search:

@@ -74,7 +74,9 @@ def _image(cloud):
     return tb
 
 
-def _clouds(cloud, method, col, row, connectivity=8):
+def _clouds(cloud, method, col, row, connectivity=None):
+    if connectivity is None:   # make_valid only works with edge connectivity
+        connectivity = 4 if method == "make_valid" else 8
     cfg = deep_merge(V4_CFG, {"segmentation": {"polygons": method,
                                                "connectivity": connectivity}})
     return segmentation.cloud_polygons(_image(cloud), -130 + col * STEP, row * STEP,
@@ -106,16 +108,21 @@ def test_cloud_joined_through_a_corner():
     raw = _clouds(cloud, "opencv_raw", 70, 70)
     # 2.3: one invalid polygon
     assert len(raw) == 1 and not raw.geometry.iloc[0].is_valid
-    for method in ("make_valid", "pixel_edges"):
-        one = _clouds(cloud, method, 70, 70, connectivity=8)
-        assert len(one) == 1, method
-        assert one.geometry.iloc[0].geom_type == "MultiPolygon", method
-        two = _clouds(cloud, method, 70, 70, connectivity=4)
-        assert len(two) == 2, method
-        for out in (one, two):
-            assert shapely.is_valid(np.array(out.geometry)).all(), method
-        # same pixels, grouped differently
-        assert one["area_km2"].sum() == pytest.approx(two["area_km2"].sum())
+    # make_valid drops the diagonal link: two valid polygons that do not touch
+    fixed = _clouds(cloud, "make_valid", 70, 70)
+    assert len(fixed) == 2
+    assert shapely.is_valid(np.array(fixed.geometry)).all()
+    assert not shapely.intersects(*fixed.geometry)
+    # pixel_edges: the two squares share a corner point
+    one = _clouds(cloud, "pixel_edges", 70, 70, connectivity=8)
+    assert len(one) == 1
+    assert one.geometry.iloc[0].geom_type == "MultiPolygon"
+    two = _clouds(cloud, "pixel_edges", 70, 70, connectivity=4)
+    assert len(two) == 2
+    for out in (one, two):
+        assert shapely.is_valid(np.array(out.geometry)).all()
+    # same pixels, grouped differently
+    assert one["area_km2"].sum() == pytest.approx(two["area_km2"].sum())
 
 
 def test_clouds_one_pixel_apart_stay_apart():

@@ -34,12 +34,14 @@ How the polygons are built (``segmentation.polygons``):
   (about 2 km) further out than the contour through the pixel centres. Needs
   ``ir.grid: file`` (a regular grid) and ignores ``min_contour_points``.
 
-What one cloud is (``segmentation.connectivity``, ``make_valid`` and
-``pixel_edges`` only): with ``8`` (as the OpenCV contours of 2.3) polygons that
-touch each other at a point, i.e. parts joined through a corner pixel, form one
-cloud (a ``MultiPolygon``) for the area filter and the inside rule, before and
-after the ITCZ cut; parts separated by the cut do not touch and stay apart. With
-``4`` every polygon is a cloud of its own.
+What one cloud is (``segmentation.connectivity``, ``pixel_edges`` only): with
+``8`` (as the OpenCV contours of 2.3) polygons that touch each other at a point,
+i.e. parts joined through a corner pixel, form one cloud (a ``MultiPolygon``)
+for the area filter and the inside rule, before and after the ITCZ cut; parts
+separated by the cut do not touch and stay apart. With ``4`` every polygon is a
+cloud of its own. ``make_valid`` works only with ``4``: removing the spikes
+deletes the one-pixel links themselves, so the parts no longer touch and the
+cloud cannot be rebuilt from the geometry.
 """
 
 from __future__ import annotations
@@ -171,7 +173,7 @@ def _clouds_of(geoms, cfg: dict) -> np.ndarray:
     seg = cfg["segmentation"]
     if seg.get("polygons", "opencv_raw") == "opencv_raw":
         return geoms                      # 2.3: one contour, one cloud
-    if seg.get("connectivity", 8) == 8:
+    if seg["polygons"] == "pixel_edges" and seg.get("connectivity", 8) == 8:
         return group_touching(shapely.get_parts(geoms))
     return shapely.get_parts(geoms)
 

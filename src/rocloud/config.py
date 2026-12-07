@@ -50,6 +50,8 @@ COMPATIBLE = {
     ("segmentation.polygons", "pixel_edges"): ("ir.grid", {"file"}),
     ("segmentation.connectivity", 4): ("segmentation.polygons",
                                        {"make_valid", "pixel_edges"}),
+    # make_valid deletes the one-pixel links, it cannot keep corner-joined clouds
+    ("segmentation.polygons", "make_valid"): ("segmentation.connectivity", {4}),
 }
 
 # numeric options and their allowed closed interval
