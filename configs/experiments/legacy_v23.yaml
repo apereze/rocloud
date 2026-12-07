@@ -1,0 +1,43 @@
+# ROCLOUD 2.3 exactly as in Perez-Estrada and Dominguez (2024), including its
+# known issues (docs/historial/README.md). Used only by the regression test.
+
+name: legacy_v23
+
+paths:
+  ir_cache: data/interim/ir_regression
+
+tracks:
+  mws_unit: kmh                            # PA21 files store km/h (John 2024 input: m/s)
+
+ir:
+  time_rule: floor_hour                    # image of HH:00 of the hourly file
+  grid: legacy_fixed                       # convcoor: fixed origin and spacing
+  legacy_grid:
+    lon0: -130.0
+    lat0: 0.0
+    dlon: 0.036392212
+    dlat: 0.036388397
+    decimals: 2                            # coordinates rounded to 2 decimals
+
+segmentation:
+  drop_coldest_when_complete: true         # known issue 9
+
+search:
+  circle: planar_degrees                   # r_out / 111.1 degrees, 629 vertices
+
+itcz:
+  lat_max_deg: 15.0                        # the code used 15N, the article says 10N
+
+distance:
+  method: planar_degrees
+  km_per_deg_radii: 111.1
+  km_per_deg_dispersion: 111.11            # sic: 2.3 uses a different factor in D
+
+metrics:
+  asymmetry_quadrants: all                 # known issue 4: A = 1 if a quadrant is empty
+  dispersion_denominator: quadrant_radius
+  solidity_denominator: arc_polygon_v23
+
+output:
+  mws: kmh_truncated                       # as published (README says knots, values are km/h)
+  keep_missing_fixes: false                # the published files drop fixes without radii

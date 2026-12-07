@@ -26,6 +26,7 @@ LEG_LON0, LEG_LAT0 = -130.0, 0.0
 LEG_DLON, LEG_DLAT = 0.036392212, 0.036388397
 CROP_LON, CROP_LAT = (-130.0, -10.0), (0.0, 60.0)
 KM_PER_DEG = 111.32  # at the equator; zonal distances scale with cos(lat)
+ALL = slice(None)  # whole variable
 
 
 def open_pydap(url):
@@ -37,7 +38,7 @@ def open_pydap(url):
     session = earthaccess.get_requests_https_session()
     ds = open_url(url, session=session, protocol="dap4")
 
-    def get(name, index=slice(None)):
+    def get(name, index=ALL):
         key = name if name in ds.keys() else "/" + name
         return np.asarray(ds[key][index].data)
 
@@ -50,7 +51,7 @@ def open_netcdf4(url, dap4):
 
     ds = netCDF4.Dataset(url + "#mode=dap4" if dap4 else url)
 
-    def get(name, index=slice(None)):
+    def get(name, index=ALL):
         return np.ma.filled(ds.variables[name][index], np.nan)
 
     return get

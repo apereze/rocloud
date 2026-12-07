@@ -20,6 +20,7 @@ import contextlib
 import io
 import json
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -56,6 +57,11 @@ def load_legacy(cache):
     if head.count(old) != 1:
         raise RuntimeError("IR path of ROCLOUD 2.3 not found exactly once")
     head = head.replace(old, "filename='" + str(cache.resolve()) + "/merg_'")
+    # known, harmless warnings of geopandas 0.10 inside 2.3 (behaviour unchanged)
+    for message in (r"Currently, index_parts defaults to True",
+                    r"Geometry is in a geographic CRS",
+                    r"`keep_geom_type=True` in overlay"):
+        warnings.filterwarnings("ignore", message=message)
     namespace = {"__name__": "rocloud_legacy_v23"}
     exec(compile(head, str(LEGACY), "exec"), namespace)
     return namespace

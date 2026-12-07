@@ -6,31 +6,83 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Planned:
+
+- **3.0.0**: method changes (geodesic distances, quadrants by azimuth over the whole
+  track, valid-quadrant metrics, ITCZ band 0-10°N, outer radius from the ITCHI W06
+  profile, RPB with IMERG V07, valid polygons without `buffer(0)`) and production
+  for 1998 onwards with a single configuration.
+
+## [2.3.1] - 2026-12-07
+
+ROCLOUD 2.3 rewritten as the installable package `rocloud` with current
+libraries (pandas 3, numpy 2, shapely 2 / GEOS 3.14, OpenCV 5, xarray). **No
+numerical change**: with `configs/experiments/legacy_v23.yaml` the 60
+regression fixes (Alex 2010, John 2024) are identical to the published values
+(radii, Rp, A, D, S and missing values). How every part works and what it
+replaced is explained in `docs/architecture.md`.
+
 ### Added
 
-- `scripts/inspect_mergir_grid.py`: grid of GPM_MERGIR.1 on Earthdata Cloud OPeNDAP
-  and error of the legacy fixed grid.
-- `scripts/compare_ir_crop.py`: value-by-value parity between a legacy IR crop
-  and Earthdata Cloud OPeNDAP (0 differences for 2010-06-24 18 UTC).
-- `scripts/build_regression_ir.py` and `tests/data/regression/ir_manifest.csv`:
-  IR cache of the 60 regression fixes (32 original images with exact parity,
-  28 rebuilt from Earthdata Cloud).
-- `environment-legacy.yml` and `scripts/run_legacy_v23.py`: runs the unmodified
-  ROCLOUD 2.3 and compares with the references. **Regression step 3 passed:
-  60 of 60 fixes identical.**
+- `configs/default.yaml` and `configs/experiments/legacy_v23.yaml`: every option of
+  the algorithm in YAML; the legacy experiment reproduces 2.3, known issues
+  included. `rocloud.config` merges, validates and fingerprints them.
+- `rocloud.tracks` and `rocloud.units`: PA21 per-storm and basin files as a
+  standard track table (replaces `data_lec` and `cambiar_sufijos`).
+- `rocloud.mergir`: IR images with xarray, local cache and direct OPeNDAP crop
+  from Earthdata Cloud, parallel prefetch (replaces `lec_imag`).
+- `rocloud.segmentation` and `rocloud.itcz`: cloud mask, OpenCV contours,
+  polygons, search circle, ITCZ cut and area filter (replace `correc`, `bina`,
+  `contornos`, `convcoor`, `filtcloud`, `circulo`, `rectificacion`, `areapoly`
+  and the polygon part of `cal_pol`). The ITCZ cut repairs invalid polygons with
+  `buffer(0)` first, as `geopandas.overlay(make_valid=True)` did implicitly in 2.3.
+- `rocloud.radii`, `rocloud.metrics`, `rocloud.pipeline`: quadrant radii, Rp, A,
+  D and S with the 2.3 definitions (replace `calculo_radios`, `multipoint`,
+  `inters`, `dist`, `radio_prom`, `assym`, `disp`, `cuad`, `soli`, `ctfield`,
+  `polyarc`); fixes processed in parallel, failures recorded per fix.
+- `rocloud.io`: output format `database` (default), the layout of the published
+  database (one file per basin, HURDAT2-style storm headers, 19 fixed-width
+  columns, RPB as -9999 until it exists), with records in time order, header =
+  records written and CRLF; options `output.mws` (`kt` in v3, `kmh_truncated` as
+  published) and `output.keep_missing_fixes`. Per-storm 2.3 formats (`.dat`,
+  `.csv`) for the regression and NetCDF with provenance (version, git commit,
+  configuration and its SHA-256). Replaces `save_df`, `trim_all_columns`,
+  `data_text`.
+- Command line `rocloud fetch-ir` and `rocloud run` (configuration file, basin or
+  single-storm tracks, `--select`, parallel processes, log, per-fix error table)
+  instead of `input()`, absolute paths and silent `try/except`.
+- Regression infrastructure: IR cache of the 60 fixes
+  (`scripts/build_regression_ir.py`, `tests/data/regression/ir_manifest.csv`),
+  environment of the original libraries (`environment-legacy.yml`) and runner of
+  the unmodified 2.3 (`scripts/run_legacy_v23.py`), polygons of 2.3 as reference
+  (`scripts/dump_legacy_polygons.py`), published Alex 2010 block of the database,
+  diagnostic scripts (`inspect_mergir_grid.py`, `compare_ir_crop.py`,
+  `compare_polygons.py`).
+- `docs/architecture.md`; exact environments in `environment.lock.yml` and
+  `environment-legacy.lock.yml`.
+
+### Verified
+
+- The IR crops downloaded for 2.3 in 2021 and the same window of Earthdata
+  Cloud OPeNDAP are identical (32 of 32 images of Alex 2010).
+- The unmodified 2.3 in `rocloud-legacy` reproduces 60 of 60 regression fixes.
+- `rocloud` reproduces 60 of 60 fixes; 720 of 722 cloud polygons are identical,
+  2 (Alex 2010, fix 28) differ only by zero-area spikes kept by GEOS 3.11 and
+  dropped by GEOS 3.14, with no effect on any radius or metric.
+- `rocloud run` reproduces the per-storm 2.3 files byte for byte and the
+  published database block of Alex 2010 character by character (records sorted).
+
+### Documented
+
+- `docs/historial/README.md`: known issues of 2.3, the 30°N cut-off and silent
+  failures of the 2025 extension, the IR crop (0-40°N, 1101 × 3300 pixels), and
+  the defects of the published database files (hours out of order, header
+  counts, `\r\r\n`, fixed width instead of tabs, `MWS` in km/h although labelled
+  knots).
 
 ### Changed
 
-- Regression and history notes: the Alex 2010 input is the original file, and
-  the legacy IR crop is 1101 × 3300 pixels, 0-40°N (not 0-60°N).
-
-Planned:
-
-- **2.3.1**: refactor of ROCLOUD 2.3 into `src/rocloud` with no numerical change,
-  validated against the frozen references in `tests/data/regression/`.
-- **3.0.0**: method changes (geodesic distances, quadrants by azimuth over the whole
-  track, valid-quadrant metrics, ITCZ band 0-10°N, outer radius from the ITCHI W06
-  profile) and production for 1998 onwards with a single configuration.
+- `pyproject.toml` uses an SPDX license string (setuptools ≥ 77).
 
 ## [2.3.0] - 2026-12-07
 

@@ -1,0 +1,58 @@
+# ROCLOUD default configuration (target of version 3).
+#
+# Every option of the algorithm lives here. Experiments in configs/experiments/
+# override only the keys they list. Until 3.0.0 the options marked (v3) are
+# declared but not implemented: run with configs/experiments/legacy_v23.yaml.
+
+name: default
+
+paths:
+  ir_cache: data/interim/ir_cache          # local copies of MERGIR crops
+  output: outputs/database
+
+tracks:
+  mws_unit: kt                             # unit of the wind column in the input track
+
+ir:
+  sources: [cache, opendap]                # tried in this order
+  opendap_url: "https://opendap.earthdata.nasa.gov/collections/C1432254058-GES_DISC/granules/GPM_MERGIR.1%3Amerg_{stamp}_4km-pixel.nc4"
+  time_rule: nearest_half_hour             # (v3) half-hourly image closest to the fix
+  crop:                                    # native MERGIR indices, inclusive
+    lat_index: [1648, 2748]                # 0.018S - 40.006N
+    lon_index: [1374, 4673]                # 129.998W - 9.986W
+  grid: file                               # (v3) pixel coordinates from the file
+
+segmentation:
+  tb_threshold_c: -40.0                    # cloud if Tb - 273.15 <= threshold (float32, as 2.3)
+  drop_coldest_when_complete: false        # (v3) fix of known issue 9
+  min_contour_points: 11                   # 2.3 keeps contours with more than 10 points
+  min_area_km2: 800.0                      # geodesic area, WGS84
+
+search:
+  circle: geodesic                         # (v3) geodesic circle of radius r_out
+
+itcz:
+  enabled: true
+  lat_max_deg: 10.0                        # (v3) band of the 2024 article
+  lon_range: [-130.0, -10.0]
+
+quadrants:
+  method: geographic_boxes                 # NE, NW, SW, SE limited by the boxes below
+  lon_range: [-130.0, -10.0]
+  lat_range: [0.0, 40.0]
+  max_fix_lat_deg: 35.0                    # fixes further north are not processed
+
+distance:
+  method: geodesic                         # (v3) WGS84 distances
+
+metrics:
+  asymmetry_quadrants: valid               # (v3) only quadrants with radius > 0
+  dispersion_denominator: r_out            # (v3) common denominator
+  solidity_denominator: convex_hull        # (v3) as in the literature
+
+output:
+  format: database                         # basin files in the layout of the published database
+  mws: kt                                  # integer knots (the published files hold truncated km/h)
+  keep_missing_fixes: true                 # every fix of the track, -9999 where there are no radii
+  missing_value: -9999
+  decimals: 2
