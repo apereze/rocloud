@@ -33,6 +33,19 @@ All notable changes to this project are documented here. The format follows
   standard track table (replaces `data_lec` and `cambiar_sufijos`).
 - `rocloud.mergir`: IR images with xarray, local cache and direct OPeNDAP crop,
   parallel prefetch (replaces `lec_imag`).
+- `rocloud.segmentation` and `rocloud.itcz`: cloud mask, OpenCV contours,
+  polygons, search circle, ITCZ cut and area filter (replace `correc`, `bina`,
+  `contornos`, `convcoor`, `filtcloud`, `circulo`, `rectificacion`, `areapoly`
+  and the polygon part of `cal_pol`); `scripts/dump_legacy_polygons.py` saves
+  the polygons of 2.3 as reference. Option `segmentation.tb_threshold_c`
+  replaces `tb_threshold_k`. The ITCZ cut repairs invalid cloud polygons with
+  `buffer(0)` first, as `geopandas.overlay(make_valid=True)` did implicitly in 2.3.
+- Polygon regression: 720 of 722 polygons identical to 2.3; 2 (Alex 2010, fix 28)
+  differ only by zero-area spikes kept by GEOS 3.11 and dropped by GEOS 3.14 when
+  repairing invalid contours, with identical quadrant radii.
+  `scripts/compare_polygons.py` diagnoses one fix.
+- `scripts/run_legacy_v23.py` silences the three known geopandas 0.10 warnings;
+  `pyproject.toml` uses an SPDX license string (setuptools ≥ 77).
 - `docs/architecture.md`: what each module does and what replaced which part of 2.3.
 
 Planned:

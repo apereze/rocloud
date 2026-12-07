@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,8 @@ dynamic = ["version"]
 description = "Radius of the Outermost CLOUD (ROCLOUD) of tropical cyclones from GPM MERGIR infrared imagery"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Adolfo Perez-Estrada", email = "apereze@atmosfera.unam.mx" },
     { name = "Christian Dominguez" },
@@ -16,12 +17,13 @@ authors = [
 keywords = ["tropical cyclones", "tropical cyclone size", "infrared imagery", "GPM MERGIR"]
 classifiers = [
     "Programming Language :: Python :: 3.11",
-    "License :: OSI Approved :: MIT License",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Atmospheric Science",
 ]
 # Dependencies are added module by module as the refactor (v2.3.1) proceeds
-dependencies = ["numpy", "pandas>=2", "pyyaml", "xarray", "netCDF4"]
+# opencv comes from conda (environment.yml): the PyPI wheel would shadow it
+dependencies = ["numpy", "pandas>=2", "pyyaml", "xarray", "netCDF4",
+                "shapely>=2", "geopandas", "pyproj"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "black", "isort", "pre-commit", "nbstripout"]

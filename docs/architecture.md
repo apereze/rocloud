@@ -42,7 +42,7 @@ config_hash(cfg)              # SHA-256 written in the metadata of every product
 | `ir.time_rule` | which image is used for a fix | HH:00 of the hourly file | nearest half hour |
 | `ir.crop` | MERGIR window, native indices | rows 1648-2748, columns 1374-4673 (0-40°N, 130-10°W) | same until the domain is extended |
 | `ir.grid` | pixel to longitude/latitude | fixed origin and spacing of `convcoor` | coordinates of the file |
-| `segmentation` | cloud threshold, contour length, minimum area | Tb ≤ 233.15 K, > 10 points, ≥ 800 km² | same; coldest-pixel quirk fixed |
+| `segmentation` | cloud threshold, contour length, minimum area | Tb − 273.15 ≤ −40 °C, > 10 points, ≥ 800 km² | same; coldest-pixel quirk fixed |
 | `search.circle` | search circle of radius r_out | circle in degrees (r_out / 111.1) | geodesic circle |
 | `itcz.lat_max_deg` | northern edge of the ITCZ band | 15°N | 10°N |
 | `quadrants` | quadrant boxes and latitude cut-off | 130-10°W, 0-40°N, fixes ≤ 35°N | same until the domain is extended |
@@ -123,8 +123,72 @@ of Alex at 2010-06-24 18 UTC read from the regression cache is identical, pixel
 by pixel, to what the 2.3 reader obtained (1101 × 3300 pixels, 15 439 missing,
 190-329 K).
 
+## Cloud polygons (`rocloud.segmentation`, `rocloud.itcz`)
+
+`cloud_polygons(tb, lon, lat, r_out_km, cfg)` returns the cloud polygons of one
+fix with their geodesic area, as a GeoDataFrame (`geometry`, `area_km2`):
+
+```python
+from rocloud.segmentation import cloud_polygons
+fix = tr.iloc[0]
+tb = ir_image(fix["time"], cfg)
+clouds = cloud_polygons(tb, fix["lon"], fix["lat"], fix["r_out_km"], cfg)
+```
+
+Steps, in the order of 2.3, with the function that replaces each old one:
+
+| Step | 2.3 | Now | Notes |
+|---|---|---|---|
+| 1. Cloud mask | `correc`, `bina` | `cloud_mask` | cloud if Tb − 273.15 ≤ −40 °C (float32 as in 2.3, i.e. Tb ≤ 233 K); missing pixels are background. 2.3 marked missing pixels by replacing the minimum of the image, which removes the coldest valid pixels when nothing is missing (issue 9); kept with `drop_coldest_when_complete: true` in `legacy_v23` |
+| 2. Contours | `contornos` | `find_contours` | `cv2.findContours`, external contours, simple chain; at least 11 points ("more than 10"). Kept on purpose: another tracer would move the vertices |
+| 3. Pixel to lon/lat | `convcoor` | `pixel_to_lonlat` | `legacy_fixed`: origin 130°W, 0°N, Δ = 0.036392212° / 0.036388397°, rounded to 0.01°; `file`: coordinates of the image (v3) |
+| 4. Search circle | `circulo`, `filtcloud` | `search_circle` | circle of 629 vertices and radius r_out/111.1 degrees; polygons that do not intersect it are dropped |
+| 5. ITCZ cut | `rectificacion` | `itcz.cut` | see below |
+| 6. Split and filter | `gdf_explode`, `intersects` | `shapely.get_parts` | parts that no longer intersect the circle are dropped |
+| 7. Area | `areapoly`, `cal_pol` | `geodesic_area_km2` | `pyproj.Geod(ellps="WGS84")`; polygons ≥ 800 km² |
+
+**ITCZ cut.** Clouds between the equator and `itcz.lat_max_deg` (15°N in 2.3,
+10°N in v3) are taken as ITCZ convection, except in a square notch of half side
+r below the storm. If the circle touches the band, every cloud that intersects
+the "castle" (band minus notch) is replaced by its difference with it. If the
+storm is north of the band and the circle does not touch it, 2.3 uses the band
+raised to 15.1°N plus a column up to lat − r below the storm; this is kept as
+it was. Differences that become geometry collections keep only their polygonal
+parts, as `geopandas.overlay(how="difference")` did.
+
+One step of 2.3 was hidden inside `geopandas.overlay`: its default
+`make_valid=True` repairs every invalid polygon of the fix with `buffer(0)`
+before the difference, including those that do not touch the mask. Contours
+traced by OpenCV and rounded to 0.01° often touch or cross themselves, and GEOS
+refuses to subtract from an invalid polygon ("TopologyException: side location
+conflict"). `itcz.cut` applies the same repair explicitly, only when the ITCZ
+mask is used, exactly as 2.3 did.
+
+**Known library difference.** `buffer(0)` of a contour with one-pixel
+protrusions (traced by OpenCV as out-and-back "spikes" of zero area) keeps or
+drops the spike vertex depending on the GEOS version: GEOS 3.11 (2.3
+environment) kept some that GEOS 3.14 drops. The area changes by about
+10⁻⁵ km² and the vertex moves up to one pixel diagonal (0.057°). In the
+regression cases it affects 2 of 722 polygons (Alex 2010, fix 28) and none of
+the quadrant radii. The polygon test reports these cases as "repair" (symmetric
+difference < 0.01 km², relative area < 10⁻⁵) and fails on any other
+difference; the decisive criterion is the comparison of radii and metrics.
+Version 3 should build valid polygons from the start instead of repairing them.
+
+`scripts/compare_polygons.py <case> <fix>` shows, polygon by polygon, what
+differs in one fix and the quadrant radii obtained from each set.
+
+What disappears: building GeoDataFrames fix by fix with `pd.concat`, the
+`geopandas.overlay` machinery for a single mask polygon, and the deprecated
+`GeoDataFrame.explode` default.
+
+Tests: the threshold in float32, the coldest-pixel quirk, the fixed grid of
+`convcoor`, a synthetic cloud disk and the castle vertices; and the regression,
+which compares every polygon of the 60 fixes with the polygons saved from 2.3 by
+`scripts/dump_legacy_polygons.py` (same number per fix, same areas to 10⁻⁶ km²
+and same geometry up to vertex order).
+
 ## Modules still to write
 
-`segmentation` and `itcz`
-(clouds and ITCZ cut), `radii` and `metrics`, `io` and `pipeline` (formats,
+`radii` and `metrics`, `io` and `pipeline` (formats,
 command line, parallel execution).
