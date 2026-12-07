@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/compare_configs.py`: effect of configuration changes with respect to
+  a base configuration, per variable, on the regression storms or any tracks.
+- `docs/v3/roadmap.md` (steps V1-V9 towards 3.0.0) and `docs/v3/impacts.md`
+  (measured effect of each change).
+- `scripts/explain_fix_change.py`: why a change moves one fix (clouds that enter
+  or leave and the threshold responsible; vertex that sets each radius and its
+  distance to the quadrant boundaries).
+- V1 measured: `ir.grid: file` moves 95 % of the quadrant radii by less than
+  3.2 km; 3 of 60 fixes jump (up to 206 km) because a vertex crosses the
+  parallel of the centre (quadrant-boundary sensitivity of the method).
+  `ir.time_rule: nearest_half_hour` changes nothing for fixes on the hour.
+
 Planned:
 
 - **3.0.0**: method changes (geodesic distances, quadrants by azimuth over the whole
