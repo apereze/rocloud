@@ -88,6 +88,11 @@ All notable changes to this project are documented here. The format follows
   pixels whose centre lies in the ITCZ area are cleared before the contours are
   traced: no geometric difference, no repair, no dependence on GEOS). `pixels`
   needs `ir.grid: file`.
+- V4c measured and adopted: `itcz.cut_method: pixels` changes 11 of the 20 fixes
+  with an ITCZ cut (Rp −1.6 km on average): filaments are kept and clouds joined
+  through a corner stay whole, as in the fixes without a cut; one cloud falls
+  just below the V3b threshold. V4 closed: version 3 keeps the contour of 2.3
+  (`opencv_raw`, connectivity 8), without issue 9 and without polygon repair.
 
 Planned:
 

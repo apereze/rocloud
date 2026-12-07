@@ -419,3 +419,57 @@ therefore stays the definition of the cloud edge in version 3
 edge) are not adopted. The dependence on `buffer(0)` and the GEOS version comes
 only from the ITCZ cut, which is addressed in V4c.
 
+## V4c. ITCZ cut on the pixels (2026-12-07)
+
+Same base as V4 (2.3 with V1-V3c, contour of OpenCV, ITCZ cut by geometric
+difference). `itcz.cut_method: pixels` clears the cloud pixels whose centre lies
+in the ITCZ area before the contours are traced, instead of cutting the
+polygons; there is no geometric difference and no `buffer(0)`.
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | -3.687 | 5.897 | 287.510 | 6.667 | 0 |
+| r_nw | 60 | 1.089 | 1.089 | 46.220 | 5.000 | 0 |
+| r_sw | 60 | -3.632 | 4.975 | 258.210 | 10.000 | 0 |
+| r_se | 60 | -0.028 | 0.196 | 5.020 | 6.667 | 0 |
+| r_mean | 60 | -1.564 | 2.634 | 64.560 | 18.333 | 0 |
+| asymmetry | 60 | 0.000 | 0.004 | 0.110 | 11.667 | 0 |
+| dispersion | 60 | -0.002 | 0.003 | 0.150 | 6.667 | 0 |
+| solidity | 60 | 0.001 | 0.001 | 0.040 | 5.000 | 0 |
+
+Rp changes in 11 of 60 fixes, all among the 20 with an ITCZ cut; the other 40
+are identical. `scripts/explain_fix_change.py` on the four largest changes
+(John 2024 fixes 8, 9, 19 and 3) shows three mechanisms, all due to the repair
+that the geometric cut implied:
+
+- Filaments kept. The geometric cut repaired every invalid contour of the fix
+  with `buffer(0)`, which deletes the one-pixel filaments; on the pixels they
+  stay, as in the fixes without a cut. Fix 3: no cloud enters or leaves, the
+  NE radius grows 19.7 km to the tip of a filament.
+- Clouds no longer split at corner links. `buffer(0)` split clouds joined
+  through a corner pixel into separate objects; on the pixels they stay one
+  cloud, the definition of 2.3 everywhere else. Fix 19: a part of 677 km²
+  (dropped by the 800 km² filter) is joined to its cloud (1379 km²), NE +43 km.
+  Fix 8: a part with 31 % of its area inside the search circle belongs to a
+  cloud with only 3 % inside, and the inside rule of V3b now drops it, SW
+  −258 km.
+- Threshold edge of the inside rule. Fix 9: a cloud with 0.24 of its area
+  inside (minimum 0.25) is dropped, NE −288 km; the cut moves its area by a few
+  pixels.
+
+Decision: adopted (`itcz.cut_method: pixels` in `default.yaml`). Every fix now
+uses the same cloud of 2.3 (OpenCV contour, corner links and filaments
+included), whether or not the ITCZ is cut, and no step of the pipeline repairs
+polygons, so the result no longer depends on the GEOS version. Fix 9 is a
+reminder that the provisional V3b threshold creates cliffs; to be checked on the
+larger sample.
+
+### V4 summary
+
+| option | value in version 3 | effect on Rp (60 fixes) |
+|---|---|---|
+| `segmentation.drop_coldest_when_complete` | `false` | none |
+| `segmentation.polygons` | `opencv_raw` (contour of 2.3) | none (`make_valid` and `pixel_edges` measured, not adopted) |
+| `segmentation.connectivity` | `8` | none (implied by the contour) |
+| `itcz.cut_method` | `pixels` | −1.6 km on average, 11 fixes |
+
