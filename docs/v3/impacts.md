@@ -207,4 +207,29 @@ edge of the circle, truncating clouds there (flat edge at 16.3°N) although ther
 is no ITCZ to remove. `itcz.north_branch: false` (version 3) removes nothing in
 that case.
 
-_Measurement pending._
+Base: `legacy_v23` with V1, V2, V3 and V3b adopted.
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | 1.452 | 1.452 | 43.390 | 8.333 | 0 |
+| r_nw | 60 | 1.518 | 1.518 | 42.920 | 15.000 | 0 |
+| r_sw | 60 | 60.229 | 60.229 | 862.160 | 28.333 | 0 |
+| r_se | 60 | 36.999 | 38.877 | 598.440 | 33.333 | 0 |
+| r_mean | 60 | 25.050 | 25.519 | 365.530 | 50.000 | 0 |
+| asymmetry | 60 | 0.015 | 0.027 | 0.300 | 30.000 | 0 |
+| dispersion | 60 | -0.000 | 0.009 | 0.120 | 33.333 | 0 |
+| solidity | 60 | -0.005 | 0.006 | 0.050 | 26.667 | 0 |
+
+With the band at 10°N the branch is used often: the search circle of Alex 2010
+(16-24°N, r_out 640-850 km) ends between 10 and 17°N and misses the band in most
+fixes, so 22 of 32 fixes change (Rp +41.5 km on average); in John 2024 the 8
+fixes at 16.8-18.3°N, whose circle ends at 10.1-11.7°N (Rp +6.2 km). Without
+the cut, clouds south of the storm keep their real shape: in Alex 2010 fix 24
+the band over the Isthmus of Tehuantepec, previously cut flat at 16.3°N, sets
+r_sw = 887 km (807) and r_se = 915 km (862); the convection over Guerrero stays
+out through the V3b rule. One radius decreases (John 2024 fix 27, r_se −56 km):
+the untruncated cloud is larger, its share inside the circle falls below 25 %
+and it no longer counts.
+
+**Decision:** adopted (there is no ITCZ to remove when the circle does not reach
+the band).

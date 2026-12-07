@@ -54,6 +54,8 @@ All notable changes to this project are documented here. The format follows
 - Option `itcz.north_branch` (V3c): `false` in version 3 skips the second branch
   of the 2.3 castle (cut at the band + 0.1° and a column below the storm when the
   search circle does not reach the band); `true` in `legacy_v23`.
+- V3c measured and adopted: Rp +25 km on average (Alex 2010 +41.5 km, 22 of 32
+  fixes; John 2024 +6.2 km, the 8 fixes whose circle ends just north of 10°N).
 
 Planned:
 
