@@ -111,6 +111,15 @@ All notable changes to this project are documented here. The format follows
   the regression sample every quadrant has cloud, so the r_out fill is only
   covered by unit tests until the larger sample. A missing A, D or S is written
   as -9999 so that it fits its 6-character column.
+- `rocloud.wind_profile` and option `outer_radius.source` (V6): `track` (2.3,
+  r_out read from the track file) or `w06` (R_W06, radius where the Willoughby
+  et al. 2006 profile with the configuration of Pérez-Alarcón et al. 2021 falls
+  to 2 m s-1, computed from the maximum wind and latitude of each fix; the value
+  of the file is kept in `r_out_track_km`). The profile code is that of
+  `itchi-core` (`wind_profiles.py`, commit daabed2), so ROCLOUD and ITCHI share
+  R_W06. It reproduces the PA21 cases of ITCHI and the r_out of the regression
+  inputs within 3.5 km (Alex 2010, PA21 file; John 2024, 2025 extension).
+  `compare_configs.py` also reports `r_out_km`.
 
 Planned:
 

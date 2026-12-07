@@ -31,6 +31,11 @@ segmentation:
                                            # (make_valid needs 4)
   min_area_km2: 800.0                      # geodesic area, WGS84
 
+outer_radius:                              # r_out, radius of the search circle
+  source: w06                              # (v3) W06 profile from vmax and lat (track: value of the file)
+  threshold_ms: 2.0                        # PA21: wind of the outer radius
+  rmax_variant: pa21                       # PA21 coefficients of the empirical Rmax
+
 search:
   circle: geodesic                         # (v3) geodesic circle of radius r_out
   min_inside_fraction: 0.25                # (v3) a cloud counts if >= 25 % of its area is

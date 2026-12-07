@@ -24,6 +24,7 @@ from . import metrics
 from .mergir import ir_image
 from .radii import quadrant_radii
 from .segmentation import cloud_polygons, empty_clouds
+from .wind_profile import apply_outer_radius
 
 log = logging.getLogger(__name__)
 
@@ -61,7 +62,7 @@ def storm_clouds(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
 
 def run_storm(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
     """Per-fix results (tracks + RESULT_COLUMNS) and the cloud polygons."""
-    tracks = tracks.reset_index(drop=True)
+    tracks = apply_outer_radius(tracks.reset_index(drop=True), cfg)
     clouds, errors = storm_clouds(tracks, cfg, workers)
     fix = clouds["fix"].to_numpy(dtype=int)
     geoms = np.asarray(clouds.geometry, dtype=object)

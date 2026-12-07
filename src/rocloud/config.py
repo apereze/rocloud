@@ -40,6 +40,8 @@ CHOICES = {
     "itcz.cut_method": {"polygon", "pixels"},
     "metrics.missing_quadrant_radius": {"zero", "r_out"},
     "output.quadrant_columns": {True, False},
+    "outer_radius.source": {"track", "w06"},
+    "outer_radius.rmax_variant": {"pa21", "w06"},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {
@@ -62,6 +64,7 @@ COMPATIBLE = {
 RANGES = {
     "search.min_inside_fraction": (0.0, 1.0),
     "search.min_inside_area_km2": (0.0, 1.0e7),
+    "outer_radius.threshold_ms": (0.1, 30.0),
 }
 
 

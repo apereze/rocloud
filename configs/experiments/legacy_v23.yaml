@@ -24,6 +24,9 @@ segmentation:
   polygons: opencv_raw                     # contour as traced; buffer(0) only in the ITCZ cut
   connectivity: 8                          # OpenCV contours join pixels through corners
 
+outer_radius:
+  source: track                            # TCOR of the PA21 files / R of the 2025 files
+
 search:
   circle: planar_degrees                   # r_out / 111.1 degrees, 629 vertices
   min_inside_fraction: 0.0                 # a cloud counts as soon as it touches the circle
