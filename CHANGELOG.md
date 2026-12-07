@@ -24,6 +24,15 @@ All notable changes to this project are documented here. The format follows
 - Regression and history notes: the Alex 2010 input is the original file, and
   the legacy IR crop is 1101 × 3300 pixels, 0-40°N (not 0-60°N).
 
+### Refactor 2.3.1 (in progress)
+
+- `configs/default.yaml` and `configs/experiments/legacy_v23.yaml`: every option of
+  the algorithm in YAML; the legacy experiment reproduces 2.3, known issues
+  included. `rocloud.config` merges, validates and fingerprints them.
+- `rocloud.tracks.read_pa21` and `rocloud.units`: per-storm PA21 input as a
+  standard track table (replaces `data_lec` and `cambiar_sufijos`).
+- `docs/architecture.md`: what each module does and what replaced which part of 2.3.
+
 Planned:
 
 - **2.3.1**: refactor of ROCLOUD 2.3 into `src/rocloud` with no numerical change,

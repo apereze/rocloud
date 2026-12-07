@@ -21,7 +21,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Atmospheric Science",
 ]
 # Dependencies are added module by module as the refactor (v2.3.1) proceeds
-dependencies = ["numpy", "pandas>=2"]
+dependencies = ["numpy", "pandas>=2", "pyyaml"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "black", "isort", "pre-commit", "nbstripout"]

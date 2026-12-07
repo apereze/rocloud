@@ -1,0 +1,61 @@
+"""Configuration loading, merging and validation."""
+
+import pytest
+import yaml
+
+from rocloud.config import (
+    REPO_ROOT,
+    ConfigError,
+    config_hash,
+    deep_merge,
+    get,
+    load_config,
+)
+
+LEGACY = REPO_ROOT / "configs" / "experiments" / "legacy_v23.yaml"
+
+
+def test_default_is_valid():
+    cfg = load_config()
+    assert cfg["itcz"]["lat_max_deg"] == 10.0
+    assert cfg["ir"]["grid"] == "file"
+
+
+def test_legacy_overrides_only_what_it_lists():
+    cfg = load_config(LEGACY)
+    assert cfg["name"] == "legacy_v23"
+    assert cfg["itcz"]["lat_max_deg"] == 15.0
+    assert cfg["ir"]["grid"] == "legacy_fixed"
+    assert cfg["ir"]["legacy_grid"]["dlon"] == 0.036392212
+    # inherited from default.yaml
+    assert cfg["segmentation"]["min_area_km2"] == 800.0
+    assert cfg["ir"]["crop"]["lat_index"] == [1648, 2748]
+
+
+def test_deep_merge_does_not_mutate():
+    base = {"a": {"b": 1, "c": 2}}
+    out = deep_merge(base, {"a": {"b": 3}})
+    assert out == {"a": {"b": 3, "c": 2}}
+    assert base == {"a": {"b": 1, "c": 2}}
+
+
+def test_invalid_choice_is_rejected(tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump({"ir": {"grid": "mercator"}}))
+    with pytest.raises(ConfigError, match="ir.grid"):
+        load_config(bad)
+
+
+def test_required_option_is_enforced(tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump({"distance": {"method": "planar_degrees"}}))
+    with pytest.raises(ConfigError, match="km_per_deg"):
+        load_config(bad)
+
+
+def test_hash_is_stable_and_sensitive():
+    cfg = load_config(LEGACY)
+    assert config_hash(cfg) == config_hash(load_config(LEGACY))
+    other = deep_merge(cfg, {"itcz": {"lat_max_deg": 10.0}})
+    assert config_hash(other) != config_hash(cfg)
+    assert get(other, "itcz.lat_max_deg") == 10.0
