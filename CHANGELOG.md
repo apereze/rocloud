@@ -66,6 +66,12 @@ All notable changes to this project are documented here. The format follows
   New dependency `rasterio`; shapely >= 2.1. `rocloud.config` checks option
   combinations (`COMPATIBLE`). `scripts/count_invalid_polygons.py` counts the
   invalid contours per fix and whether the ITCZ cut repairs them.
+- V4 measured: `drop_coldest_when_complete: false` changes nothing (adopted).
+  About 70 % of the OpenCV contours touching the search circle are invalid
+  (one-pixel filaments traced out and back); 2.3 repairs them only in fixes with
+  an ITCZ cut. `make_valid` drops those filaments (Rp −3.5 km); `pixel_edges`
+  keeps every cloud pixel (Rp +4.5 km). Both split clouds joined through a
+  corner; decision pending.
 
 Planned:
 

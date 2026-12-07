@@ -52,6 +52,10 @@ grow (SW +87 km, SE +23 km), from the geodesic circle, the ITCZ limit at 10°N
 and the removal of the north branch, partly offset by the inside-fraction rule.
 Asymmetry rises by 0.017 on average.
 
+By storm, the net change of Rp per fix is +14.2 km on average in Alex 2010
+(mean absolute 54.4 km, from −139.9 to +341.5 km) and +8.8 km in John 2024
+(45.6 km, from −142.6 to +157.7 km).
+
 Caveats. Two storms only, both at low latitude and close to the ITCZ, where V3
 and V3c act most; for storms north of about 25°N the ITCZ steps will matter
 less and the geodesic distance more, so the sign of the net mean may differ
@@ -289,3 +293,76 @@ and it no longer counts.
 
 **Decision:** adopted (there is no ITCZ to remove when the circle does not reach
 the band).
+
+## V4. Segmentation (2026-12-07)
+
+Base: `legacy_v23` with every change adopted so far (V1-V3c); each option is
+compared with that same base (not cumulative). Sample: the 60 regression fixes.
+
+### `segmentation.drop_coldest_when_complete: false` (known issue 9)
+
+No change in any variable of any fix. Removing the pixels at the minimum Tb of
+the image only opens a hole inside a cloud, and the external contours ignore
+holes; it would matter only if such a pixel lay on the edge of a cloud. Adopted
+(already the value of `default.yaml`), since it removes a quirk at no cost.
+
+### Invalid contours in 2.3 (`scripts/count_invalid_polygons.py`)
+
+| storm | fixes | contours touching the circle | invalid | fixes with invalid | invalid and not repaired (no ITCZ cut) |
+|---|---|---|---|---|---|
+| AL012010 | 32 | 950 | 643 | 32 | 627 |
+| john2024 | 28 | 600 | 439 | 28 | 163 |
+
+About 70 % of the contours that touch the search circle are invalid polygons,
+in every fix. The contour of OpenCV runs through the centres of the edge
+pixels, so any part of a cloud one pixel wide (a filament, or two parts joined
+through a corner) is traced out and back along the same line: a zero-area
+spike. 2.3 repairs them with `buffer(0)` only when an ITCZ cut applies to the
+fix (20 of 60 fixes); elsewhere they are measured as traced, spikes included.
+The vertices of the spikes are real cloud pixels and can set a quadrant radius.
+
+### `segmentation.polygons`
+
+`make_valid` (contour repaired with `shapely.make_valid`, structure method):
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | -1.452 | 1.452 | 43.390 | 8.333 | 0 |
+| r_nw | 60 | -1.518 | 1.518 | 42.920 | 15.000 | 0 |
+| r_sw | 60 | -8.647 | 8.647 | 376.350 | 6.667 | 0 |
+| r_se | 60 | -2.519 | 2.519 | 75.120 | 15.000 | 0 |
+| r_mean | 60 | -3.534 | 3.534 | 112.870 | 35.000 | 0 |
+| asymmetry | 60 | 0.002 | 0.007 | 0.190 | 13.333 | 0 |
+| dispersion | 60 | 0.004 | 0.004 | 0.120 | 13.333 | 0 |
+| solidity | 60 | 0.001 | 0.002 | 0.040 | 10.000 | 0 |
+
+`pixel_edges` (outline of the cloud pixels, edge connectivity):
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_ne | 60 | 5.738 | 5.754 | 142.720 | 100.000 | 0 |
+| r_nw | 60 | 5.432 | 6.055 | 84.980 | 100.000 | 0 |
+| r_sw | 60 | -3.188 | 13.711 | 373.600 | 100.000 | 0 |
+| r_se | 60 | 10.198 | 14.255 | 279.820 | 100.000 | 0 |
+| r_mean | 60 | 4.545 | 9.394 | 109.580 | 100.000 | 0 |
+| asymmetry | 60 | -0.013 | 0.020 | 0.290 | 35.000 | 0 |
+| dispersion | 60 | 0.003 | 0.005 | 0.020 | 41.667 | 0 |
+| solidity | 60 | 0.009 | 0.012 | 0.050 | 86.667 | 0 |
+
+`make_valid` only decreases the radii (Rp −3.5 km, 35 % of fixes): it deletes
+the spikes, i.e. the one-pixel-wide filaments, so it discards cloud pixels that
+the mask contains. `pixel_edges` keeps every cloud pixel with its real width;
+it moves every radius outwards by about half a pixel to a pixel diagonal
+(2-3 km), and Rp rises by 4.5 km on average.
+
+Both options also change what one cloud is. In 2.3 two parts joined only
+through a corner pixel form one contour, so one object for the area filter and
+the inside rule of V3b. `make_valid` (a polygon touching itself at a point is
+split) and `pixel_edges` (edge connectivity) make them two objects; a part that
+alone is smaller than 800 km² or fails the inside rule is then dropped. This is
+the likely origin of the jumps (up to 376 km in r_sw) and of the decreases
+under `pixel_edges` (r_sw −3.2 km on average): not yet verified fix by fix.
+
+Decision pending: separate the two effects with a connectivity option
+(corner-joined parts kept as one object) before choosing.
+
