@@ -473,3 +473,60 @@ larger sample.
 | `segmentation.connectivity` | `8` | none (implied by the contour) |
 | `itcz.cut_method` | `pixels` | −1.6 km on average, 11 fixes |
 
+## V5. Metrics (2026-12-07)
+
+Base: `legacy_v23` with every change adopted in V1-V4. Changes applied one after
+another (`--cumulative`); the radii do not change in any step.
+
+| step | option | variable that changes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed |
+|---|---|---|---|---|---|---|
+| 1 | `metrics.missing_quadrant_radius: r_out` | none | 0 | 0 | 0 | 0 |
+| 2 | `metrics.asymmetry_quadrants: valid` | none | 0 | 0 | 0 | 0 |
+| 3 | `metrics.dispersion_denominator: r_out` | D | +0.089 | 0.100 | 0.490 | 100 |
+| 4 | `metrics.solidity_denominator: convex_hull` | S | +0.147 | 0.147 | 0.360 | 100 |
+
+Values over the 60 fixes, ROCLOUD 2.3 (`legacy_v23`) against version 3 (V1-V5):
+
+| | Rp 2.3 | Rp v3 | A 2.3 | A v3 | D 2.3 | D v3 | S 2.3 | S v3 |
+|---|---|---|---|---|---|---|---|---|
+| mean | 783.92 | 794.00 | 0.37 | 0.39 | 0.39 | 0.48 | 0.27 | 0.41 |
+| std | 137.69 | 164.64 | 0.15 | 0.15 | 0.13 | 0.20 | 0.09 | 0.13 |
+| min | 443.59 | 436.03 | 0.08 | 0.04 | 0.11 | 0.14 | 0.10 | 0.14 |
+| median | 797.92 | 799.88 | 0.40 | 0.40 | 0.38 | 0.45 | 0.26 | 0.42 |
+| max | 1076.93 | 1255.42 | 0.71 | 0.72 | 0.67 | 1.04 | 0.54 | 0.85 |
+
+Missing quadrants. In all 60 fixes the four quadrants have cloud
+(`n_quadrants` = 4, `radius_source` = `CCCC`), so filling with r_out and A over
+valid quadrants change nothing here; both are checked by unit tests and will be
+exercised by the larger sample (genesis, weak storms, fixes near the edges of
+the domain). Decision (A. Pérez-Estrada): a quadrant without cloud takes the
+outer radius of the wind profile when the image was processed; Rp and A use the
+filled radii; the database gets `n_quadrants` and `radius_source` after the RPB
+columns (168 characters per record). The fill value is r_out of the track file
+until V6 replaces it with the W06 radius of ITCHI.
+
+Dispersion over r_out, a single search radius for every cloud as in Zick and
+Matyas (2016), instead of the radius of the quadrant of each cloud. D rises
+(mean 0.39 to 0.48) because r_out is usually smaller than the quadrant radius:
+clouds that touch the search circle count whole. For the same reason D can
+exceed 1 (2 of 60 fixes, maximum 1.04): most of the cloud area lies beyond
+r_out. D is not clipped; a value above 1 is information, not an error.
+
+Solidity over the convex hull of all the clouds of the fix (Zhou and Matyas
+2021, the reference given for S in the 2024 article, following AghaKouchak et
+al. 2011), computed in a Lambert azimuthal equal-area projection centred on the
+storm. The polygon of four arcs of 2.3 reaches the largest radius of each
+quadrant even where there is no cloud, so it is larger than the hull and S
+rises (mean 0.27 to 0.41, range 0.14-0.85).
+
+Adopted. References:
+
+- Zick, S. E., and C. J. Matyas, 2016: A shape metric methodology for studying
+  the evolving geometries of synoptic-scale precipitation patterns in tropical
+  cyclones. Ann. Am. Assoc. Geogr., 106, 1217-1235,
+  https://doi.org/10.1080/24694452.2016.1206460
+- Zhou, Y., and C. J. Matyas, 2021: Regionalization of precipitation associated
+  with tropical cyclones using spatial metrics and satellite precipitation.
+  GIScience & Remote Sensing, 58, 542-561,
+  https://doi.org/10.1080/15481603.2021.1908675
+

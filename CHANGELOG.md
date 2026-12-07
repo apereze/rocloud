@@ -106,6 +106,11 @@ All notable changes to this project are documented here. The format follows
   projection centred on the storm; Zhou and Matyas 2021, the reference of the
   2024 article) are implemented. `compare_configs.py` also reports
   `n_quadrants`.
+- V5 measured and adopted: the radii do not change; D rises from 0.39 to 0.48
+  on average (2 of 60 fixes above 1, not clipped) and S from 0.27 to 0.41. In
+  the regression sample every quadrant has cloud, so the r_out fill is only
+  covered by unit tests until the larger sample. A missing A, D or S is written
+  as -9999 so that it fits its 6-character column.
 
 Planned:
 
