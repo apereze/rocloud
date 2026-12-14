@@ -224,8 +224,14 @@ def load_mask(path: Path, cfg: dict) -> xr.DataArray | None:
                         attrs={"units": "K", "rocloud_source": f"mask:{path}"})
 
 
+# errors of a failed OPeNDAP read: the access error itself, or a dataset that
+# arrives without decoded coordinates when the server fails half-way (seen as
+# HTTP 401 while reading the DMR++ under load); all are retried
+RETRYABLE = (OSError, TypeError, KeyError, ValueError, RuntimeError)
+
+
 def ir_window(fix_time, lon: float, lat: float, r_out_km: float, cfg: dict,
-              tries: int = 3) -> xr.DataArray:
+              tries: int = 5) -> xr.DataArray:
     """Tb of the window around one fix (``ir.domain: window``)."""
     t = image_time(fix_time, cfg["ir"]["time_rule"])
     stamp = granule_stamp(t)
@@ -256,11 +262,12 @@ def ir_window(fix_time, lon: float, lat: float, r_out_km: float, cfg: dict,
                                                tolerance=HALF_HOUR_TOLERANCE),
                                   bounds).load()
                     break
-                except OSError as exc:
+                except RETRYABLE as exc:
                     if attempt == tries - 1:
-                        raise
-                    log.warning("OPeNDAP %s failed (%s); retrying", stamp, exc)
-                    time.sleep(10 * (attempt + 1))
+                        raise OSError(f"OPeNDAP {stamp}: {exc}") from exc
+                    log.warning("OPeNDAP %s failed (%s); retrying",
+                                stamp, str(exc)[:200])
+                    time.sleep(15 * (attempt + 1))
             tb.attrs["rocloud_source"] = f"opendap:{url}"
             if use_masks:
                 save_mask(tb, mask_path(t, bounds, cfg),

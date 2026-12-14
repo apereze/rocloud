@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from .mergir import window_bounds
+from .mergir import RETRYABLE, window_bounds
 
 log = logging.getLogger(__name__)
 
@@ -64,7 +64,7 @@ def _open_remote(url: str, group: str | None) -> xr.Dataset:
     return xr.open_dataset(url, engine="netcdf4", group=group)
 
 
-def read_rate(start, bounds, cfg: dict, tries: int = 3) -> xr.DataArray:
+def read_rate(start, bounds, cfg: dict, tries: int = 5) -> xr.DataArray:
     """Mean rate (mm/h, NaN missing) of one half hour in the window, lat x lon."""
     url = granule_url(start, cfg)
     lat0, lat1, lon0, lon1 = bounds
@@ -77,11 +77,11 @@ def read_rate(start, bounds, cfg: dict, tries: int = 3) -> xr.DataArray:
                 rate = rate.sel(lat=slice(lat0, lat1), lon=slice(lon0, lon1))
                 rate = rate.transpose("lat", "lon").load()
             break
-        except OSError as exc:
+        except RETRYABLE as exc:
             if attempt == tries - 1:
-                raise
-            log.warning("OPeNDAP %s failed (%s); retrying", url, exc)
-            time.sleep(10 * (attempt + 1))
+                raise OSError(f"OPeNDAP {url}: {exc}") from exc
+            log.warning("OPeNDAP %s failed (%s); retrying", url[-60:], str(exc)[:200])
+            time.sleep(15 * (attempt + 1))
     values = np.asarray(rate.values, dtype=np.float32)
     values[values < 0] = np.nan               # fill values left by the decoder
     return rate.copy(data=values)

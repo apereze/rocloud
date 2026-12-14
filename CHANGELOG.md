@@ -169,6 +169,9 @@ All notable changes to this project are documented here. The format follows
   `rocloud_fixes.csv`); `rocloud fetch-rain` stores the rain masks
   independently of the IR, so both downloads can run at the same time.
   Experiments `rpb_half_hour` and `rpb_three_hours` for the sensitivity.
+- OPeNDAP reads (IR windows and IMERG) are retried 5 times with growing waits,
+  also when the dataset arrives without decoded coordinates (the server failed
+  with HTTP 401 while reading the DMR++ under load).
 
 Planned:
 
