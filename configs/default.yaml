@@ -29,6 +29,7 @@ ir:
     lon_index: [1374, 4673]                # 129.998W - 9.986W
   grid: file                               # (v3) pixel coordinates from the file
   domain: window                           # (v3) window around each fix (crop: fixed crop of 2.3)
+  access: dap4_subset                      # one HTTP request per window (opendap: netCDF-C, slower)
   window:
     margin_deg: 10.0                       # half size = r_out + margin (degrees of latitude)
     cache: masks                           # keep only the cloud mask of each window (none: nothing)
@@ -80,6 +81,7 @@ rpb:                                       # radius of the precipitation band (R
   enabled: true                            # (v3) computed with the ROCLOUD radii of the same fix
   opendap_url: "dap4://opendap.earthdata.nasa.gov/collections/C2723754847-GES_DISC/granules/GPM_3IMERGHH.07%3A3B-HHR.MS.MRG.3IMERG.{date}-S{start}-E{end}.{minute}.V07B.HDF5"
   group: Grid                              # HDF5 group of the variables
+  access: dap4_subset                      # one HTTP request per half hour (opendap: netCDF-C)
   variable: precipitation                  # mean rate of the half hour, mm/h (V07; V06: precipitationCal)
   first_date: "2000-06-01"                 # start of IMERG V07 Final
   time_window: hour_centered               # (v3) fix +- 30 min (2.3: half_hour_after)

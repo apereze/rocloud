@@ -31,6 +31,8 @@ CHOICES = {
     "ir.window.cache": {"masks", "none"},
     "tracks.selection": {"none", "box"},
     "rpb.enabled": {True, False},
+    "ir.access": {"dap4_subset", "opendap"},
+    "rpb.access": {"dap4_subset", "opendap"},
     "rpb.time_window": {"half_hour_after", "hour_centered", "three_hour_centered"},
     "distance.method": {"planar_degrees", "geodesic"},
     "metrics.asymmetry_quadrants": {"all", "valid"},

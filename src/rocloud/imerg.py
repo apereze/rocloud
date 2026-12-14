@@ -64,12 +64,39 @@ def _open_remote(url: str, group: str | None) -> xr.Dataset:
     return xr.open_dataset(url, engine="netcdf4", group=group)
 
 
+def rate_subset(url: str, bounds, cfg: dict) -> xr.DataArray:
+    """Window of one half hour with one DAP4 request (``rpb.access: dap4_subset``).
+
+    IMERG grid: lon -179.95..179.95 and lat -89.95..89.95 every 0.1 degree,
+    stored time x lon x lat; the coordinates come with the data.
+    """
+    from . import dap
+
+    lat0, lat1, lon0, lon1 = bounds
+    i0 = max(int(np.floor((lon0 + 179.95) / 0.1)) - 1, 0)
+    i1 = min(int(np.ceil((lon1 + 179.95) / 0.1)) + 1, 3599)
+    j0 = max(int(np.floor((lat0 + 89.95) / 0.1)) - 1, 0)
+    j1 = min(int(np.ceil((lat1 + 89.95) / 0.1)) + 1, 1799)
+    group = cfg["rpb"].get("group")
+    prefix = f"/{group}/" if group else "/"
+    var = cfg["rpb"]["variable"]
+    ce = (f"{prefix}{var}[0][{i0}:{i1}][{j0}:{j1}];{prefix}lon[{i0}:{i1}];"
+          f"{prefix}lat[{j0}:{j1}]")
+    values, c = dap.read_subset(url, ce, var, ["lon", "lat"])
+    rate = xr.DataArray(values.reshape(c["lon"].size, c["lat"].size).T,
+                        dims=("lat", "lon"), coords={"lat": c["lat"], "lon": c["lon"]})
+    return rate.sel(lat=slice(lat0, lat1), lon=slice(lon0, lon1))
+
+
 def read_rate(start, bounds, cfg: dict, tries: int = 5) -> xr.DataArray:
     """Mean rate (mm/h, NaN missing) of one half hour in the window, lat x lon."""
     url = granule_url(start, cfg)
     lat0, lat1, lon0, lon1 = bounds
     for attempt in range(tries):
         try:
+            if cfg["rpb"].get("access", "dap4_subset") == "dap4_subset":
+                rate = rate_subset(url, bounds, cfg)
+                break
             with _open_remote(url, cfg["rpb"].get("group")) as ds:
                 rate = ds[cfg["rpb"]["variable"]]
                 if "time" in rate.dims:

@@ -172,6 +172,11 @@ All notable changes to this project are documented here. The format follows
 - OPeNDAP reads (IR windows and IMERG) are retried 5 times with growing waits,
   also when the dataset arrives without decoded coordinates (the server failed
   with HTTP 401 while reading the DMR++ under load).
+- `rocloud.dap`: IR windows and IMERG half hours are read with one HTTP request
+  each (`<granule>.dap.nc4?dap4.ce=<subset>`, persistent Earthdata session)
+  instead of opening the granule with netCDF-C (`ir.access` / `rpb.access`:
+  `dap4_subset`, or `opendap` for the previous reader). Measured on one IMERG
+  window: 0.7 s against 5.8 s.
 
 Planned:
 

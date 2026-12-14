@@ -120,7 +120,7 @@ def test_window_from_opendap_then_from_the_stored_mask(tmp_path, monkeypatch):
     monkeypatch.setattr(mergir, "_open_remote", fake_remote)
     cfg = deep_merge(load_config(), {
         "paths": {"ir_cache": str(tmp_path / "ir"), "mask_cache": str(tmp_path / "m")},
-        "ir": {"window": {"margin_deg": 2.0}}})
+        "ir": {"window": {"margin_deg": 2.0}, "access": "opendap"}})
     # fix at (0, 0), r_out 111 km: half size 3 degrees of latitude
     bounds = mergir.window_bounds(0.0, 0.0, 111.0, cfg)
     assert bounds[:2] == (-3.0, 3.0) and bounds[2] <= -3.0 and bounds[3] >= 3.0
@@ -147,3 +147,22 @@ def test_window_from_opendap_then_from_the_stored_mask(tmp_path, monkeypatch):
 def test_window_needs_the_fix_position():
     with pytest.raises(ValueError, match="lon, lat and r_out"):
         mergir.ir_image(pd.Timestamp("2010-06-24 18:00"), load_config())
+
+
+def test_window_with_one_dap4_request(tmp_path, monkeypatch):
+    from rocloud import dap
+
+    requests = []
+
+    def fake_fetch(url, constraint, timeout=120.0):
+        requests.append(constraint)
+        return _wide_granule().isel(time=[0]).to_netcdf()   # netCDF bytes
+
+    monkeypatch.setattr(dap, "fetch_subset", fake_fetch)
+    cfg = deep_merge(load_config(), {
+        "paths": {"ir_cache": str(tmp_path / "ir"), "mask_cache": str(tmp_path / "m")},
+        "ir": {"window": {"margin_deg": 2.0}}})
+    tb = mergir.ir_image(pd.Timestamp("2010-06-24 18:10"), cfg, 0.0, 0.0, 111.0)
+    assert len(requests) == 1 and requests[0].startswith("/Tb[0][")
+    assert float(tb.lat.min()) >= -3.0 and float(tb.lat.max()) <= 3.0
+    assert int((tb.values < 233).sum()) == 25          # the 5 x 5 cloud square

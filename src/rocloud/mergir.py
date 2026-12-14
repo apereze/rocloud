@@ -180,6 +180,35 @@ def _cut(tb: xr.DataArray, bounds) -> xr.DataArray:
     return tb.sel(lat=slice(lat0, lat1), lon=slice(lon0, lon1))
 
 
+# native MERGIR grid (9896 x 3298): coordinates of the crop corner of 2.3
+# (indices 1648, 1374) and spacing; used only to choose the indices of a
+# subset request, the coordinates themselves come with the data
+NATIVE_LAT0, NATIVE_J0, NATIVE_DLAT = -0.018191738, 1648, 120.0 / 3298
+NATIVE_LON0, NATIVE_I0, NATIVE_DLON = -129.99798584, 1374, 360.0 / 9896
+NATIVE_NLAT, NATIVE_NLON = 3298, 9896
+
+
+def _index_range(lo, hi, x0, i0, dx, n):
+    first = int(np.floor((lo - x0) / dx)) + i0 - 2
+    last = int(np.ceil((hi - x0) / dx)) + i0 + 2
+    return max(first, 0), min(last, n - 1)
+
+
+def window_subset(url: str, t, bounds) -> xr.DataArray:
+    """Window of one half hour with one DAP4 request (``ir.access: dap4_subset``)."""
+    from . import dap
+
+    lat0, lat1, lon0, lon1 = bounds
+    j0, j1 = _index_range(lat0, lat1, NATIVE_LAT0, NATIVE_J0, NATIVE_DLAT, NATIVE_NLAT)
+    i0, i1 = _index_range(lon0, lon1, NATIVE_LON0, NATIVE_I0, NATIVE_DLON, NATIVE_NLON)
+    k = 0 if pd.Timestamp(t).minute < 15 else 1        # HH:00 or HH:30 of the hour
+    ce = f"/Tb[{k}][{j0}:{j1}][{i0}:{i1}];/lat[{j0}:{j1}];/lon[{i0}:{i1}]"
+    values, c = dap.read_subset(url, ce, "Tb", ["lat", "lon"])
+    tb = xr.DataArray(values.reshape(c["lat"].size, c["lon"].size), dims=("lat", "lon"),
+                      coords={"lat": c["lat"], "lon": c["lon"]}, attrs={"units": "K"})
+    return _cut(tb, bounds)
+
+
 def mask_path(t, bounds, cfg: dict) -> Path:
     lat0, lat1, lon0, lon1 = bounds
     name = f"mask_{pd.Timestamp(t):%Y%m%d%H%M}_{lat0}_{lat1}_{lon0}_{lon1}.npz"
@@ -255,12 +284,16 @@ def ir_window(fix_time, lon: float, lat: float, r_out_km: float, cfg: dict,
                     return tb
         elif source == "opendap":
             url = cfg["ir"]["opendap_url"].format(stamp=stamp)
+            subset = cfg["ir"].get("access", "dap4_subset") == "dap4_subset"
             for attempt in range(tries):
                 try:
-                    with _open_remote(url) as ds:
-                        tb = _cut(ds["Tb"].sel(time=t, method="nearest",
-                                               tolerance=HALF_HOUR_TOLERANCE),
-                                  bounds).load()
+                    if subset:
+                        tb = window_subset(url, t, bounds)
+                    else:
+                        with _open_remote(url) as ds:
+                            tb = _cut(ds["Tb"].sel(time=t, method="nearest",
+                                                   tolerance=HALF_HOUR_TOLERANCE),
+                                      bounds).load()
                     break
                 except RETRYABLE as exc:
                     if attempt == tries - 1:

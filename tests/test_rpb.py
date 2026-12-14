@@ -51,7 +51,8 @@ def test_rain_mask_averages_the_half_hours_and_is_cached(tmp_path, monkeypatch):
 
     monkeypatch.setattr(imerg, "_open_remote", fake_remote)
     cfg = deep_merge(CFG, {"paths": {"rain_cache": str(tmp_path)},
-                           "ir": {"window": {"margin_deg": 2.0}}})
+                           "ir": {"window": {"margin_deg": 2.0}},
+                           "rpb": {"access": "opendap"}})
     rain, missing, lat, lon = imerg.rain_mask(pd.Timestamp("2010-06-24 18:00"),
                                               -90.0, 20.0, 300.0, cfg)
     assert len(calls) == 2
@@ -83,3 +84,22 @@ def test_rpb_keeps_rain_that_touches_the_rocloud_area():
     assert mean == pytest.approx(np.mean([ne, se]), abs=0.01)
     none = rpb.rpb_radii(far, lat, lon, -90.0, 20.0, radii, 500.0, CFG)
     assert np.isnan(none).all()                     # only rain outside the area
+
+
+def test_rain_with_one_dap4_request_per_half_hour(tmp_path, monkeypatch):
+    from rocloud import dap
+
+    requests = []
+
+    def fake_fetch(url, constraint, timeout=120.0):
+        requests.append((url, constraint))
+        return _granule(4.0).to_netcdf()                    # time x lon x lat
+
+    monkeypatch.setattr(dap, "fetch_subset", fake_fetch)
+    cfg = deep_merge(CFG, {"paths": {"rain_cache": str(tmp_path)},
+                           "ir": {"window": {"margin_deg": 2.0}}})
+    rain, _, lat, lon = imerg.rain_mask(pd.Timestamp("2010-06-24 18:00"),
+                                        -90.0, 20.0, 300.0, cfg)
+    assert len(requests) == 2                               # 17:30 and 18:00
+    assert requests[0][1].startswith("/Grid/precipitation[0][")
+    assert rain.sum() == 100 and rain.shape == (lat.size, lon.size)
