@@ -30,6 +30,8 @@ CHOICES = {
     "ir.domain": {"crop", "window"},
     "ir.window.cache": {"masks", "none"},
     "tracks.selection": {"none", "box"},
+    "rpb.enabled": {True, False},
+    "rpb.time_window": {"half_hour_after", "hour_centered", "three_hour_centered"},
     "distance.method": {"planar_degrees", "geodesic"},
     "metrics.asymmetry_quadrants": {"all", "valid"},
     "metrics.dispersion_denominator": {"quadrant_radius", "r_out"},
@@ -58,6 +60,7 @@ COMPATIBLE = {
     ("segmentation.polygons", "pixel_edges"): ("ir.grid", {"file"}),
     ("itcz.cut_method", "pixels"): ("ir.grid", {"file"}),
     ("ir.domain", "window"): ("ir.grid", {"file"}),
+    ("rpb.enabled", True): ("ir.grid", {"file"}),
     ("segmentation.connectivity", 4): ("segmentation.polygons",
                                        {"make_valid", "pixel_edges"}),
     # make_valid deletes the one-pixel links, it cannot keep corner-joined clouds
@@ -72,6 +75,8 @@ RANGES = {
     "ir.window.margin_deg": (1.0, 40.0),
     "tracks.min_fixes": (1, 1000),
     "tracks.cut_after_lat_deg": (0.0, 90.0),
+    "rpb.threshold_mm_h": (0.01, 100.0),
+    "rpb.min_contour_points": (1, 10000),
 }
 
 

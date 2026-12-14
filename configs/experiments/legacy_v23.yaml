@@ -55,6 +55,9 @@ metrics:
   solidity_denominator: arc_polygon_v23
   missing_quadrant_radius: zero            # empty quadrant: radius 0
 
+rpb:
+  enabled: false                           # the regression covers ROCLOUD only
+
 output:
   mws: kmh_truncated                       # as published (README says knots, values are km/h)
   keep_missing_fixes: false                # the published files drop fixes without radii

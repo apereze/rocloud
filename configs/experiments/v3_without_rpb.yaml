@@ -1,0 +1,6 @@
+# Version 3 without the RPB: first pass of the production run (IR windows only),
+# while `rocloud fetch-rain` stores the IMERG rain masks in parallel.
+name: v3_without_rpb
+
+rpb:
+  enabled: false

@@ -22,7 +22,7 @@ import pandas as pd
 from rocloud.io import read_database
 
 COLUMNS = ["r_ne", "r_nw", "r_sw", "r_se", "r_mean", "asymmetry", "dispersion",
-           "solidity"]
+           "solidity", "rpb_ne", "rpb_nw", "rpb_sw", "rpb_se", "rpb_mean"]
 
 
 def main():

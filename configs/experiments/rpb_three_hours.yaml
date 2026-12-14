@@ -1,0 +1,6 @@
+# Version 3 with an RPB time window of fix +- 90 min (support of the TRMM 3B42
+# 3-hourly rates): sensitivity of the RPB to rpb.time_window.
+name: rpb_three_hours
+
+rpb:
+  time_window: three_hour_centered

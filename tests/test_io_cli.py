@@ -172,3 +172,13 @@ def test_read_database_reads_the_published_block():
     first = table.iloc[0]
     assert first["time"] == pd.Timestamp("2010-06-24 18:00")
     assert (first["r_ne"], first["r_mean"], first["solidity"]) == (978.27, 750.78, 0.11)
+
+
+def test_database_writes_the_rpb_columns():
+    tracks = read_tracks(REG / "alex2010_pa21_block.dat", mws_unit="kmh")
+    result = tracks.assign(**{c: np.nan for c in METRICS})
+    result.loc[0, METRICS] = [500.0, 600.0, 300.0, 400.0, 450.0, 0.5, 0.5, 0.2]
+    result["rpb_ne"], result["rpb_nw"], result["rpb_sw"] = 300.0, 0.0, 250.5
+    result["rpb_se"], result["rpb_mean"] = 100.0, 216.83
+    line = io.database_text([result], CFG).split("\r\n")[1]
+    assert line[106:156] == "    300.00      0.00    250.50    100.00    216.83"

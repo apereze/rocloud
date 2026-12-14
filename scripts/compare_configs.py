@@ -110,6 +110,8 @@ def main():
     parser.add_argument("--cumulative", action="store_true",
                         help="apply the changes one after another")
     parser.add_argument("--tracks", type=Path, nargs="+")
+    parser.add_argument("--storms", nargs="+",
+                        help="storm identifiers to keep (e.g. from an IBTrACS file)")
     parser.add_argument("--mws-unit", default="kmh")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, default=Path("outputs/diagnostics"))
@@ -122,6 +124,9 @@ def main():
     pairs = ([(p, args.mws_unit) for p in args.tracks] if args.tracks
              else DEFAULT_TRACKS)
     tracks_list = [read_tracks(p, mws_unit=u) for p, u in pairs]
+    if args.storms:
+        tracks_list = [t[t["storm_id"].isin(args.storms)] for t in tracks_list]
+        tracks_list = [t for t in tracks_list if len(t)]
 
     scenarios, cfg = [], base_cfg
     for key, value in args.change:

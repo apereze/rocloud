@@ -565,3 +565,33 @@ What V6 removes is the dependence on those files: r_out is computed the same
 way for every year from any track source, which allows production from 1998
 with IBTrACS (`read_ibtracs`). Adopted (`outer_radius.source: w06`).
 
+## V7. Whole track: windows, azimuth quadrants, selection of 2.3 (2026-12-14)
+
+Version 3 now reads IBTrACS (`read_ibtracs`), selects storms with the criterion
+of the 2.3 database (at least 3 fixes in 130-60W, 10-35N; track cut before its
+first fix north of 35N), takes r_out from W06, reads a window of r_out + 10°
+around each fix from MERGIR (only its cloud mask is stored, about 31 kB per
+fix) and assigns quadrants by geodesic azimuth. Size of the production run
+1998-2025: NA 342 storms, 8 523 fixes; EP 486 storms, 13 303 fixes.
+
+Three known storms against the published 2.3 database (`compare_with_v23.py`,
+mean v3 - 2.3 over the fixes in both):
+
+| storm | fixes | Rp | r_ne | r_nw | r_sw | r_se | A | D | S |
+|---|---|---|---|---|---|---|---|---|---|
+| AL012010 Alex | 32 | +14.9 | -50.6 | -30.5 | +93.4 | +47.2 | +0.03 | +0.13 | +0.11 |
+| EP202015 Patricia | 19 | +130.5 | -10.0 | +113.0 | +342.3 | +76.8 | +0.11 | +0.22 | +0.13 |
+| EP102024 John | 24 (not in the 2.3 database) | | | | | | | | |
+
+Alex reproduces the balance of V1-V6 on the regression sample (Rp +14.2 km;
+largest change 28 Jun 12 UTC, +341 km, the same fix): the window, the azimuth
+quadrants and the wider ITCZ band barely change it. Patricia (14-20N, close to
+the coast of Mexico) grows mainly to the SW: 2.3 cut the ITCZ at 15N with the
+north branch, removing the cloud south of the storm outside the notch, while
+version 3 cuts at 10N (V3, V3c). Explanation accepted by A. Pérez-Estrada (the
+extra size lies over the ocean); the step-by-step decomposition of Patricia
+(`compare_configs.py --cumulative --storms EP202015`) is still to be run.
+Caveat: in October the EP ITCZ can lie between 10 and 12N, so part of the
+cloud now counted south of such storms may be ITCZ convection; the V3b inside
+rule limits it but does not remove it.
+

@@ -24,11 +24,14 @@ import logging
 import sys
 from pathlib import Path
 
-from . import __version__, io
+import pandas as pd
+
+from . import __version__, imerg, io
 from .config import load_config
 from .mergir import prefetch
 from .pipeline import run_storm
 from .tracks import read_tracks, select_storms
+from .wind_profile import apply_outer_radius
 
 log = logging.getLogger("rocloud")
 
@@ -53,6 +56,9 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("fetch-ir", parents=[common],
                    help="download the IR images of the tracks into the cache")
+    sub.add_parser("fetch-rain", parents=[common],
+                   help="store the IMERG rain masks of the tracks (RPB), "
+                        "independently of the IR")
     run = sub.add_parser("run", parents=[common], help="compute ROCLOUD")
     run.add_argument("--out", type=Path, help="output folder (default: paths.output)")
     run.add_argument("--format", choices=sorted(io.SUFFIX),
@@ -108,6 +114,14 @@ def main(argv=None) -> int:
             continue
         for storm_id, tracks in all_tracks.groupby("storm_id", sort=False):
             n_storms += 1
+            if args.command == "fetch-rain":
+                status = imerg.prefetch(apply_outer_radius(tracks, cfg), cfg,
+                                        workers=args.workers)
+                bad = [t for t, v in status.items() if v != "ok"]
+                log.info("%s: %d rain masks (%d failed)", storm_id, len(status),
+                         len(bad))
+                failed += bool(bad)
+                continue
             try:
                 status = prefetch(tracks["time"], cfg, workers=args.workers)
                 bad = {s: v for s, v in status.items() if v.startswith("error")}
@@ -133,6 +147,10 @@ def main(argv=None) -> int:
     if collected:
         for written in io.write_database(collected, out_dir, cfg):
             log.info("database -> %s", written)
+        # every column of every fix (QC flags, errors) next to the database
+        fixes = out_dir / "rocloud_fixes.csv"
+        pd.concat(collected, ignore_index=True).to_csv(fixes, index=False)
+        log.info("fixes -> %s", fixes)
     log.info("done: %d of %d storms with failures", failed, n_storms)
     return 1 if failed else 0
 

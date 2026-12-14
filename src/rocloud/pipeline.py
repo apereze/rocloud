@@ -20,7 +20,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 
-from . import metrics
+from . import imerg, metrics, rpb
 from .mergir import ir_image
 from .radii import quadrant_radii
 from .segmentation import cloud_polygons, empty_clouds
@@ -30,7 +30,8 @@ log = logging.getLogger(__name__)
 
 RESULT_COLUMNS = ["r_ne", "r_nw", "r_sw", "r_se", "r_mean",
                   "asymmetry", "dispersion", "solidity", "n_clouds",
-                  "n_edge_clouds", "n_quadrants", "radius_source", "error"]
+                  "n_edge_clouds", "n_quadrants", "radius_source", "error",
+                  "rpb_ne", "rpb_nw", "rpb_sw", "rpb_se", "rpb_mean", "rpb_error"]
 
 
 def _fix_clouds(job):
@@ -50,6 +51,39 @@ def _fix_clouds(job):
         log.error("fix %d (%s): %s", i, time, error)
     clouds.insert(0, "fix", i)
     return clouds, error
+
+
+def _fix_rpb(job):
+    """RPB of one fix; never raises (worker function)."""
+    t, lon, lat, r_out_km, radii, r_mean, cfg = job
+    try:
+        rain, _, grid_lat, grid_lon = imerg.rain_mask(t, lon, lat, r_out_km, cfg)
+        return rpb.rpb_radii(rain, grid_lat, grid_lon, lon, lat, radii, r_mean,
+                             cfg), ""
+    except Exception as exc:  # recorded per fix
+        error = f"{type(exc).__name__}: {exc}"
+        log.error("RPB %s: %s", t, error)
+        return np.full(5, np.nan), error
+
+
+def storm_rpb(out: pd.DataFrame, cfg: dict, workers: int = 1):
+    """RPB columns of every fix with ROCLOUD radii and IMERG coverage."""
+    values = np.full((len(out), 5), np.nan)
+    errors = [""] * len(out)
+    radii = out[metrics.RADII].to_numpy(dtype=np.float64)
+    jobs, rows = [], []
+    for i, f in enumerate(out.itertuples(index=False)):
+        if np.isfinite(radii[i]).all() and imerg.available(f.time, cfg):
+            jobs.append((f.time, f.lon, f.lat, f.r_out_km, radii[i], f.r_mean, cfg))
+            rows.append(i)
+    if workers > 1 and len(jobs) > 1:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            done = list(pool.map(_fix_rpb, jobs))
+    else:
+        done = [_fix_rpb(job) for job in jobs]
+    for i, (v, e) in zip(rows, done, strict=True):
+        values[i], errors[i] = v, e
+    return values, errors
 
 
 def storm_clouds(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
@@ -88,4 +122,8 @@ def run_storm(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
     out["n_quadrants"] = n_quadrants
     out["radius_source"] = source
     out["error"] = errors
+    if cfg.get("rpb", {}).get("enabled", False):
+        values, rpb_errors = storm_rpb(out, cfg, workers)
+        out[rpb.COLUMNS] = values
+        out["rpb_error"] = rpb_errors
     return out, clouds

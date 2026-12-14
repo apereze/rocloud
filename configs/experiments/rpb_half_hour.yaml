@@ -1,0 +1,6 @@
+# Version 3 with the RPB time window of 2.3 (the half hour that starts at the
+# fix): sensitivity of the RPB to rpb.time_window.
+name: rpb_half_hour
+
+rpb:
+  time_window: half_hour_after

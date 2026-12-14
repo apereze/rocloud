@@ -128,6 +128,9 @@ def _i(x, width: int) -> str:
     return f"{MISSING if pd.isna(x) else int(round(float(x))):{width}d}"
 
 
+RPB_COLUMNS = ["rpb_ne", "rpb_nw", "rpb_sw", "rpb_se", "rpb_mean"]
+
+
 def database_record(r, mws_mode: str, quadrant_columns: bool = False) -> str:
     """One fixed-width record of the database (156 characters, 168 with the
     quadrant columns)."""
@@ -144,7 +147,7 @@ def database_record(r, mws_mode: str, quadrant_columns: bool = False) -> str:
             + _i(r["pmin_hpa"], 6)
             + "".join(_f(r[c], 10) for c in ("r_ne", "r_nw", "r_sw", "r_se", "r_mean"))
             + "".join(_f(r[c], 6) for c in ("asymmetry", "dispersion", "solidity"))
-            + _f(np.nan, 10) * 5  # RPB radii and mean: not computed yet
+            + "".join(_f(r.get(c), 10) for c in RPB_COLUMNS)  # -9999 if absent
             + extra)
 
 
@@ -172,7 +175,9 @@ def database_text(results, cfg: dict, newline: str = "\r\n") -> str:
 
 DATABASE_FIELDS = [("r_ne", 38, 48), ("r_nw", 48, 58), ("r_sw", 58, 68),
                    ("r_se", 68, 78), ("r_mean", 78, 88), ("asymmetry", 88, 94),
-                   ("dispersion", 94, 100), ("solidity", 100, 106)]
+                   ("dispersion", 94, 100), ("solidity", 100, 106),
+                   ("rpb_ne", 106, 116), ("rpb_nw", 116, 126), ("rpb_sw", 126, 136),
+                   ("rpb_se", 136, 146), ("rpb_mean", 146, 156)]
 _HEADER = re.compile(r"^\s*([A-Z]{2}\d{6})\s*,\s*([^,]*?)\s*,\s*(\d+)\s*,")
 
 
@@ -188,7 +193,7 @@ def read_database(path) -> pd.DataFrame:
         if match:
             storm, name = match.group(1), match.group(2)
             continue
-        if len(line) < 106 or storm is None:
+        if len(line) < 156 or storm is None:
             continue
         row = {"storm_id": storm, "storm_name": name,
                "time": pd.to_datetime(line[0:8] + line[10:14], format="%Y%m%d%H%M"),
@@ -246,7 +251,9 @@ UNITS = {"lat": "degrees_north", "lon": "degrees_east", "vmax_ms": "m s-1",
          "pmin_hpa": "hPa", "r34_km": "km", "r_out_km": "km", "r_ne": "km",
          "r_nw": "km", "r_sw": "km", "r_se": "km", "r_mean": "km",
          "asymmetry": "1", "dispersion": "1", "solidity": "1", "n_clouds": "1",
-         "n_edge_clouds": "1", "n_quadrants": "1"}
+         "n_edge_clouds": "1", "n_quadrants": "1",
+         "rpb_ne": "km", "rpb_nw": "km", "rpb_sw": "km", "rpb_se": "km",
+         "rpb_mean": "km"}
 
 
 def to_dataset(result: pd.DataFrame, cfg: dict) -> xr.Dataset:

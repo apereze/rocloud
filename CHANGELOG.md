@@ -148,6 +148,27 @@ All notable changes to this project are documented here. The format follows
   `scripts/compare_with_v23.py` (v3 against the published 2.3 database, storm
   by storm). `explain_fix_change.py` and `plot_fix.py` use the r_out of the
   configuration.
+- V7 checked on Alex 2010 and Patricia 2015 against the published database:
+  Alex Rp +14.9 km (as the V1-V6 balance), Patricia Rp +131 km, mostly SW (ITCZ
+  cut at 10N instead of 15N). `rocloud run` writes `rocloud_fixes.csv` (every
+  column of every fix) next to the database; `scripts/qc_run.py` summarises a
+  run (failures, W quadrants, clouds at the window edge, ranges);
+  `compare_configs.py --storms` selects storms of a track file.
+- RPB in version 3 (V8): `rocloud.imerg` reads GPM IMERG Final V07 half-hourly
+  rates over OPeNDAP (DAP4, group `Grid`) in the window of each fix and stores
+  only the rain mask (`paths.rain_cache`); `rocloud.rpb` ports `RORB.py` of 2.3
+  (rain >= 2.5 mm/h touching the area of the ROCLOUD radii, contours of more
+  than 20 points, ITCZ castle sized by the ROCLOUD mean radius) with the
+  options of version 3 (ITCZ band and pixel cut, geodesic arcs and distances,
+  azimuth quadrants). `rpb.time_window`: `half_hour_after` (2.3: the half hour
+  that starts at the fix), `hour_centered` (fix +- 30 min, version 3) or
+  `three_hour_centered` (fix +- 90 min); the rates of the half hours are
+  averaged (each IMERG granule is already a mean rate over its half hour).
+  IMERG V07 starts on 2000-06-01: earlier fixes have no RPB. `rocloud run`
+  fills the five RPB columns of the database (`rpb_error` per fix in
+  `rocloud_fixes.csv`); `rocloud fetch-rain` stores the rain masks
+  independently of the IR, so both downloads can run at the same time.
+  Experiments `rpb_half_hour` and `rpb_three_hours` for the sensitivity.
 
 Planned:
 
