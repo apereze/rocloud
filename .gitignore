@@ -58,3 +58,5 @@ outputs/v3_full/
 *.parquet
 *.zip
 *.tar.gz
+outputs/v3_sample/
+outputs/mask_status/
