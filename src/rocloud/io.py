@@ -35,6 +35,7 @@ re-read the input file to copy its first columns and needed ``applymap``.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -169,6 +170,35 @@ def database_text(results, cfg: dict, newline: str = "\r\n") -> str:
     return "".join(line + newline for line in out)
 
 
+DATABASE_FIELDS = [("r_ne", 38, 48), ("r_nw", 48, 58), ("r_sw", 58, 68),
+                   ("r_se", 68, 78), ("r_mean", 78, 88), ("asymmetry", 88, 94),
+                   ("dispersion", 94, 100), ("solidity", 100, 106)]
+_HEADER = re.compile(r"^\s*([A-Z]{2}\d{6})\s*,\s*([^,]*?)\s*,\s*(\d+)\s*,")
+
+
+def read_database(path) -> pd.DataFrame:
+    """Read a basin file of the database (published 2.3 or version 3): one row
+    per record with ``storm_id``, ``storm_name``, ``time``, ``lat``, ``lon`` and
+    the ROCLOUD columns; -9999 as NaN. Fixed-width, so the columns do not
+    depend on separators."""
+    rows, storm, name = [], None, None
+    for line in Path(path).read_text(encoding="ascii").splitlines():
+        line = line.rstrip("\r")
+        match = _HEADER.match(line)
+        if match:
+            storm, name = match.group(1), match.group(2)
+            continue
+        if len(line) < 106 or storm is None:
+            continue
+        row = {"storm_id": storm, "storm_name": name,
+               "time": pd.to_datetime(line[0:8] + line[10:14], format="%Y%m%d%H%M"),
+               "lat": float(line[14:21]), "lon": float(line[21:28])}
+        row.update({k: float(line[a:b]) for k, a, b in DATABASE_FIELDS})
+        rows.append(row)
+    table = pd.DataFrame(rows)
+    return table.replace(float(MISSING), np.nan)
+
+
 def write_database(results, out_dir: Path, cfg: dict) -> list[Path]:
     """One ``<basin>_TCSize_<first>_<last>.dat`` per basin (AL -> NA, EP/CP -> EP)."""
     by_basin: dict[str, list] = {}
@@ -216,7 +246,7 @@ UNITS = {"lat": "degrees_north", "lon": "degrees_east", "vmax_ms": "m s-1",
          "pmin_hpa": "hPa", "r34_km": "km", "r_out_km": "km", "r_ne": "km",
          "r_nw": "km", "r_sw": "km", "r_se": "km", "r_mean": "km",
          "asymmetry": "1", "dispersion": "1", "solidity": "1", "n_clouds": "1",
-         "n_quadrants": "1"}
+         "n_edge_clouds": "1", "n_quadrants": "1"}
 
 
 def to_dataset(result: pd.DataFrame, cfg: dict) -> xr.Dataset:

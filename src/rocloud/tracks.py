@@ -13,6 +13,11 @@ r34_km        radius of 34-kt winds, km
 r_out_km      outer radius used as search radius, km
 ============  ==========================================================
 
+Sources: the per-storm and basin files of Pérez-Alarcón et al. (2021, PA21)
+read by ROCLOUD 2.3, and IBTrACS v04 netCDF basin files (:func:`read_ibtracs`),
+which carry the HURDAT2 records of the NHC under the ``usa_*`` variables and
+have no outer radius (``r_out_km`` is NaN: use ``outer_radius.source: w06``).
+
 Replaces ``data_lec`` and ``cambiar_sufijos`` of ROCLOUD 2.3: the hemisphere
 letters are parsed in one vectorised step and the date and time columns become
 a single timestamp instead of separate day, month, year and hour columns.
@@ -22,6 +27,7 @@ from __future__ import annotations
 
 import io
 import re
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -105,8 +111,124 @@ def read_pa21_blocks(path: str | Path, mws_unit: str = "kmh") -> pd.DataFrame:
     return tracks
 
 
+IBTRACS_VARIABLES = ["sid", "name", "usa_atcf_id", "time", "usa_lat", "usa_lon",
+                     "usa_wind", "usa_pres", "usa_r34"]
+NM_TO_KM = 1.852
+
+
+def _decode(values) -> np.ndarray:
+    """Byte strings of netCDF char variables to stripped ``str``."""
+    values = np.asarray(values)
+    if values.dtype.kind == "S":
+        values = np.char.decode(values, "utf-8", errors="ignore")
+    return np.char.strip(values.astype(str))
+
+
+def ibtracs_table(ds, synoptic_only: bool = True) -> pd.DataFrame:
+    """Standard track table of the USA (NHC, HURDAT2) records of an IBTrACS
+    dataset (dimensions ``storm`` x ``date_time``).
+
+    Rows are the times with a USA position; with ``synoptic_only`` only 00, 06,
+    12 and 18 UTC (IBTrACS adds 3-hourly interpolated times; HURDAT2 special
+    records such as landfalls at other hours are left out, as in the database).
+    ``storm_id`` is the ATCF identifier (``AL012010``), or the IBTrACS SID where
+    there is none; wind from kt to m/s; ``r34_km`` is the mean of the positive
+    quadrant radii (nmi to km); ``r_out_km`` is NaN.
+    """
+    lat = np.asarray(ds["usa_lat"].values, dtype=np.float64)
+    time = pd.to_datetime(np.asarray(ds["time"].values).ravel()).round("min")
+    time = np.asarray(time).reshape(lat.shape)
+    keep = np.isfinite(lat) & ~pd.isna(time)
+    if synoptic_only:
+        stamp = pd.DatetimeIndex(time.ravel())
+        on_hour = np.asarray((stamp.hour % 6 == 0) & (stamp.minute == 0))
+        keep &= on_hour.reshape(lat.shape)
+    storm, step = np.nonzero(keep)
+
+    sid = _decode(ds["sid"].values)
+    name = _decode(ds["name"].values) if "name" in ds else np.full(len(sid), "")
+    atcf = _decode(ds["usa_atcf_id"].values) if "usa_atcf_id" in ds else None
+    ids = []
+    for k in range(len(sid)):
+        codes = [] if atcf is None else [c for c in atcf[k] if c]
+        ids.append(max(set(codes), key=codes.count) if codes else sid[k])
+    ids = np.asarray(ids)
+
+    def field(var):
+        if var not in ds:
+            return np.full(len(storm), np.nan)
+        return np.asarray(ds[var].values, dtype=np.float64)[storm, step]
+
+    r34 = (np.asarray(ds["usa_r34"].values, dtype=np.float64)[storm, step]
+           if "usa_r34" in ds else np.full((len(storm), 4), np.nan))
+    r34 = np.where(r34 > 0, r34, np.nan)
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        r34_km = np.nanmean(r34, axis=1) * NM_TO_KM
+    names = np.char.upper(name[storm])
+    tracks = pd.DataFrame({
+        "storm_id": ids[storm],
+        "storm_name": np.where(names == "", "UNNAMED", names),
+        "time": pd.to_datetime(time[storm, step]),
+        "lat": field("usa_lat"),
+        "lon": field("usa_lon"),
+        "vmax_ms": to_ms(field("usa_wind"), "kt"),
+        "pmin_hpa": field("usa_pres"),
+        "r34_km": r34_km,
+        "r_out_km": np.nan,
+    })
+    tracks = tracks.sort_values(["storm_id", "time"], kind="stable")
+    return tracks.reset_index(drop=True)
+
+
+def read_ibtracs(path: str | Path, storms=None, years=None,
+                 synoptic_only: bool = True) -> pd.DataFrame:
+    """Read an IBTrACS v04 netCDF basin file (``IBTrACS.NA.v04r01.nc``).
+
+    ``storms``: ATCF identifiers or SIDs to keep; ``years``: (first, last) year
+    of the first fix. See :func:`ibtracs_table`.
+    """
+    import xarray as xr
+
+    with xr.open_dataset(path) as ds:
+        ds = ds[[v for v in IBTRACS_VARIABLES if v in ds]].load()
+    tracks = ibtracs_table(ds, synoptic_only=synoptic_only)
+    if storms is not None:
+        tracks = tracks[tracks["storm_id"].isin(set(storms))]
+    if years is not None:
+        first = tracks.groupby("storm_id")["time"].transform("min").dt.year
+        tracks = tracks[(first >= years[0]) & (first <= years[1])]
+    tracks = tracks.reset_index(drop=True)
+    tracks.attrs.update({"source": str(path), "format": "ibtracs"})
+    return tracks[STANDARD_COLUMNS]
+
+
+def select_storms(tracks: pd.DataFrame, cfg: dict) -> pd.DataFrame:
+    """Storms and fixes processed, as set by ``tracks.selection`` (version 3).
+
+    ``box`` (criterion of the 2.3 database): storms with at least
+    ``tracks.min_fixes`` fixes inside ``tracks.box`` (lon_min, lon_max, lat_min,
+    lat_max, edges included); each track ends before its first fix north of
+    ``tracks.cut_after_lat_deg``. ``none``: the tracks as they come.
+    """
+    opts = cfg["tracks"]
+    if opts.get("selection", "none") == "none" or len(tracks) == 0:
+        return tracks
+    lon0, lon1, lat0, lat1 = opts["box"]
+    inside = tracks["lon"].between(lon0, lon1) & tracks["lat"].between(lat0, lat1)
+    count = inside.groupby(tracks["storm_id"]).transform("sum")
+    north = tracks["lat"] > opts["cut_after_lat_deg"]
+    after = north.groupby(tracks["storm_id"]).cummax()
+    out = tracks[(count >= opts["min_fixes"]) & ~after].reset_index(drop=True)
+    out.attrs.update(tracks.attrs)
+    return out
+
+
 def read_tracks(path: str | Path, mws_unit: str = "kmh") -> pd.DataFrame:
-    """PA21 basin file (with storm headers) or single-storm file, detected."""
+    """IBTrACS netCDF (``.nc``), PA21 basin file (with storm headers) or
+    single-storm file, detected."""
+    if Path(path).suffix == ".nc":
+        return read_ibtracs(path)
     first = next((ln for ln in Path(path).read_text(encoding="ascii").splitlines()
                   if ln.strip()), "")
     if HEADER.match(first):

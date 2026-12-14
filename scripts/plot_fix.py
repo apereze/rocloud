@@ -35,6 +35,7 @@ from rocloud import mergir, segmentation  # noqa: E402
 from rocloud.config import REPO_ROOT, load_config, validate  # noqa: E402
 from rocloud.radii import QUADRANTS, distances_km, quadrant_masks  # noqa: E402
 from rocloud.tracks import read_tracks  # noqa: E402
+from rocloud.wind_profile import apply_outer_radius  # noqa: E402
 
 try:  # coastlines if cartopy and its Natural Earth data are available
     import cartopy.crs as ccrs
@@ -151,10 +152,17 @@ def main():
     fix = tracks.reset_index(drop=True).iloc[args.fix]
 
     # one map for all panels: the search circle plus every cloud that touches it
+    def fix_of(cfg):  # r_out as the configuration computes it
+        return apply_outer_radius(tracks.reset_index(drop=True), cfg).iloc[args.fix]
+
+    def image(cfg):
+        f = fix_of(cfg)
+        return mergir.ir_image(f.time, cfg, f.lon, f.lat, f.r_out_km)
+
     bounds = []
     for _, cfg in cfgs:
-        _, st = segmentation.cloud_polygons(mergir.ir_image(fix.time, cfg), fix.lon,
-                                            fix.lat, fix.r_out_km, cfg,
+        _, st = segmentation.cloud_polygons(image(cfg), fix.lon, fix.lat,
+                                            fix_of(cfg).r_out_km, cfg,
                                             return_stages=True)
         bounds.append(st["circle"].bounds)
         if len(st.get("parts", [])):
@@ -169,7 +177,7 @@ def main():
                              **kw)
     transform = {"transform": ccrs.PlateCarree()} if ccrs else {}
     for ax, (label, cfg) in zip(axes[0], cfgs, strict=True):
-        panel(ax, mergir.ir_image(fix.time, cfg), fix, cfg, label, box, transform)
+        panel(ax, image(cfg), fix_of(cfg), cfg, label, box, transform)
         if ccrs:
             ax.coastlines("50m", color="yellow", lw=0.6)
             ax.gridlines(draw_labels=True, lw=0.3, alpha=0.5)

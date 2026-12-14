@@ -26,6 +26,16 @@ def distance_km(lon0, lat0, lon, lat) -> np.ndarray:
     return np.asarray(metres) / 1000.0
 
 
+def azimuth_deg(lon0, lat0, lon, lat) -> np.ndarray:
+    """Geodesic forward azimuth (degrees, 0 = north, clockwise, in [0, 360))
+    from (lon0, lat0) to each point (lon, lat)."""
+    lon, lat = np.atleast_1d(lon).astype(float), np.atleast_1d(lat).astype(float)
+    lon0 = np.array(np.broadcast_to(np.asarray(lon0, dtype=float), lon.shape))
+    lat0 = np.array(np.broadcast_to(np.asarray(lat0, dtype=float), lat.shape))
+    az, _, _ = GEOD.inv(lon0, lat0, lon, lat)
+    return np.mod(np.asarray(az), 360.0)
+
+
 def _points(lon: float, lat: float, math_angle, r_km):
     """Points at r_km from the centre along math angles (east = 0, ccw)."""
     az = 90.0 - np.degrees(math_angle)  # to azimuth: north = 0, clockwise

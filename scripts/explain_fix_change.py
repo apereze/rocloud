@@ -40,6 +40,7 @@ from rocloud import mergir, segmentation
 from rocloud.config import REPO_ROOT, load_config, validate
 from rocloud.radii import QUADRANTS, distances_km, quadrant_masks, quadrant_radii
 from rocloud.tracks import read_tracks
+from rocloud.wind_profile import apply_outer_radius
 
 
 def set_dotted(cfg, dotted, value):
@@ -160,7 +161,10 @@ def main():
 
     runs = {}
     for label, cfg in (("base", base), ("new", new)):
-        runs[label] = stages(mergir.ir_image(fix.time, cfg), fix, cfg)
+        # r_out as the configuration computes it (outer_radius.source)
+        f = apply_outer_radius(tracks.reset_index(drop=True), cfg).iloc[args.fix]
+        runs[label] = stages(mergir.ir_image(f.time, cfg, f.lon, f.lat, f.r_out_km),
+                             f, cfg)
         r = quadrant_radii(runs[label]["final"], fix.lon, fix.lat, cfg)
         print(f"  {label}: {len(runs[label]['final'])} clouds, radii "
               + ", ".join(f"{q}={v:.2f}" for q, v in zip(QUADRANTS, r, strict=True)))

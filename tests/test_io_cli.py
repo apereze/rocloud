@@ -164,3 +164,11 @@ def test_cli_writes_published_database(tmp_path):
     assert status == 0
     written = tmp_path / "out" / "NA_TCSize_2010_2010.dat"
     _check_database_alex(written.read_bytes().decode("ascii"))
+
+
+def test_read_database_reads_the_published_block():
+    table = io.read_database(REG / "alex2010_database.dat")
+    assert len(table) == 32 and table["storm_id"].unique().tolist() == ["AL012010"]
+    first = table.iloc[0]
+    assert first["time"] == pd.Timestamp("2010-06-24 18:00")
+    assert (first["r_ne"], first["r_mean"], first["solidity"]) == (978.27, 750.78, 0.11)

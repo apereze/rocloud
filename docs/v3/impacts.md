@@ -530,3 +530,38 @@ Adopted. References:
   GIScience & Remote Sensing, 58, 542-561,
   https://doi.org/10.1080/15481603.2021.1908675
 
+## V6. Outer radius from the W06 profile (2026-12-07)
+
+Base: `legacy_v23` with V1-V5. `outer_radius.source: w06` computes r_out (the
+search radius, the fill of empty quadrants and the denominator of D) from the
+maximum wind and latitude of each fix with the W06 profile in the PA21
+configuration, the same code as R_W06 in ITCHI; `track` reads it from the track
+file as 2.3.
+
+| variable | fixes | mean_diff | mean_abs_diff | max_abs_diff | pct_changed | missing_changed |
+|---|---|---|---|---|---|---|
+| r_out_km | 60 | -0.518 | 1.022 | 3.210 | 100.000 | 0 |
+| r_ne | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| r_nw | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| r_sw | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| r_se | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| r_mean | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| asymmetry | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+| dispersion | 60 | 0.000 | 0.000 | 0.010 | 5.000 | 0 |
+| solidity | 60 | -0.000 | 0.000 | 0.010 | 1.667 | 0 |
+| n_quadrants | 60 | 0.000 | 0.000 | 0.000 | 0.000 | 0 |
+
+The r_out of both track files is already R_W06 to within 3.2 km: the PA21 file
+of Alex 2010 (2000-2020, column TCOR; mean −0.2 km) and the file of the 2025
+extension for John 2024 (2021-2024; mean −0.9 km). The remaining difference
+does not vanish with the Rmax variant, the transition width or the condition
+at Rmax and is attributed to how the maximum wind was rounded in those files
+(PA21 stores km/h as kt × 1.85). No radius changes; D moves by 0.01 in 3 fixes
+(its denominator) and S by 0.01 in one fix.
+
+The inhomogeneity between 2000-2020 and 2021-2024 expected in the roadmap is
+therefore small for the outer radius itself (at least for these two storms).
+What V6 removes is the dependence on those files: r_out is computed the same
+way for every year from any track source, which allows production from 1998
+with IBTrACS (`read_ibtracs`). Adopted (`outer_radius.source: w06`).
+

@@ -188,6 +188,14 @@ def test_itcz_cut_on_pixels_matches_the_polygon_cut():
         out["polygon"]["area_km2"].sum(), rel=0.05)
 
 
+def test_clouds_at_the_edge_of_the_image_are_flagged():
+    yy, xx = np.mgrid[0:200, 0:300]
+    inside = (xx - 150) ** 2 + (yy - 100) ** 2 <= 30**2
+    at_edge = (xx - 10) ** 2 + (yy - 100) ** 2 <= 30**2       # cut by column 0
+    out = _clouds(inside | at_edge, "opencv_raw", 80, 100)
+    assert sorted(out["touches_edge"].tolist()) == [False, True]
+
+
 def test_pixel_edges_needs_a_regular_grid():
     with pytest.raises(ValueError, match="regular"):
         segmentation._regular_step(np.array([0.0, 1.0, 3.0]), "lon")

@@ -11,7 +11,12 @@ SE      lon <= x <= lon_max,        lat_min <= y <= lat
 ======  ===================================================
 
 Boxes include their edges, so a vertex on the meridian or parallel of the
-centre counts in both quadrants, as ``geopandas.overlay`` did. A quadrant with
+centre counts in both quadrants, as ``geopandas.overlay`` did. With
+``quadrants.method: azimuth`` (version 3) a vertex belongs to the quadrant of
+its geodesic azimuth from the centre (NE [0, 90), SE [90, 180), SW [180, 270),
+NW [270, 360) degrees), with no box limits: no vertex counts twice, and a
+vertex that crosses the parallel or meridian of the centre still moves between
+quadrants but the boxes no longer cut the domain at 130-10W, 0-40N. A quadrant with
 no vertex has radius 0; a fix north of ``quadrants.max_fix_lat_deg`` or without
 clouds has no radii (NaN; -9999 in the 2.3 files).
 
@@ -48,6 +53,10 @@ def distances_km(lon: float, lat: float, x, y, cfg: dict) -> np.ndarray:
 
 
 def quadrant_masks(x, y, lon: float, lat: float, cfg: dict) -> dict:
+    if cfg["quadrants"]["method"] == "azimuth":
+        az = geodesy.azimuth_deg(lon, lat, x, y)
+        return {"ne": az < 90.0, "nw": az >= 270.0,
+                "sw": (az >= 180.0) & (az < 270.0), "se": (az >= 90.0) & (az < 180.0)}
     lon0, lon1 = cfg["quadrants"]["lon_range"]
     lat0, lat1 = cfg["quadrants"]["lat_range"]
     north, south = (y >= lat) & (y <= lat1), (y <= lat) & (y >= lat0)

@@ -28,7 +28,7 @@ from . import __version__, io
 from .config import load_config
 from .mergir import prefetch
 from .pipeline import run_storm
-from .tracks import read_tracks
+from .tracks import read_tracks, select_storms
 
 log = logging.getLogger("rocloud")
 
@@ -38,9 +38,11 @@ def _parser() -> argparse.ArgumentParser:
     common.add_argument("--config", required=True, type=Path,
                         help="experiment YAML (merged over configs/default.yaml)")
     common.add_argument("--tracks", required=True, nargs="+", type=Path,
-                        help="PA21 basin files or single-storm files")
+                        help="IBTrACS netCDF, PA21 basin or single-storm files")
     common.add_argument("--select", type=Path,
                         help="file with the storm identifiers to process")
+    common.add_argument("--years", type=int, nargs=2, metavar=("FIRST", "LAST"),
+                        help="storms whose first fix falls in these years")
     common.add_argument("--mws-unit", choices=["kt", "kmh", "ms"],
                         help="wind unit of the track files (default: tracks.mws_unit)")
     common.add_argument("--workers", type=int, default=4,
@@ -92,6 +94,18 @@ def main(argv=None) -> int:
             continue
         if selected is not None:
             all_tracks = all_tracks[all_tracks["storm_id"].isin(selected)]
+        if args.years:
+            first = all_tracks.groupby("storm_id")["time"].transform("min").dt.year
+            all_tracks = all_tracks[first.between(*args.years)]
+        all_tracks = select_storms(all_tracks, cfg)
+        log.info("%s: %d storms, %d fixes selected", path,
+                 all_tracks["storm_id"].nunique(), len(all_tracks))
+        if (all_tracks.attrs.get("format") == "ibtracs"
+                and cfg["outer_radius"]["source"] == "track"):
+            log.error("%s: IBTrACS has no outer radius; use outer_radius.source: w06",
+                      path)
+            failed += 1
+            continue
         for storm_id, tracks in all_tracks.groupby("storm_id", sort=False):
             n_storms += 1
             try:

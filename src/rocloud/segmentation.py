@@ -254,8 +254,26 @@ def empty_clouds() -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame({"area_km2": np.array([], dtype=np.float64),
                              "inside_area_km2": np.array([], dtype=np.float64),
                              "inside_fraction": np.array([], dtype=np.float64),
-                             "contains_center": np.array([], dtype=bool)},
+                             "contains_center": np.array([], dtype=bool),
+                             "touches_edge": np.array([], dtype=bool)},
                             geometry=[], crs="EPSG:4326")
+
+
+def touches_edge(geoms, lon, lat) -> np.ndarray:
+    """Whether each polygon reaches the outer row or column of the image (its
+    contour runs through the centres of the edge pixels): the cloud may go on
+    beyond the image and its radius be underestimated."""
+    if len(geoms) == 0:
+        return np.array([], dtype=bool)
+    lon, lat = np.asarray(lon, dtype=np.float64), np.asarray(lat, dtype=np.float64)
+    tol = 1e-6
+    out = []
+    for g in geoms:
+        xy = shapely.get_coordinates(g)
+        out.append(bool(((xy[:, 0] <= lon.min() + tol) | (xy[:, 0] >= lon.max() - tol)
+                         | (xy[:, 1] <= lat.min() + tol)
+                         | (xy[:, 1] >= lat.max() - tol)).any()))
+    return np.array(out, dtype=bool)
 
 
 def inside_share(geoms, circle):
@@ -350,6 +368,9 @@ def cloud_polygons(tb, lon: float, lat: float, r_out_km: float, cfg: dict,
     keep = search_rule(area, inside_km2, frac, center, cfg)
     stages.update(area=area, inside_area_km2=inside_km2, inside_fraction=frac,
                   contains_center=center, kept=keep)
+    edge = (touches_edge(geoms[keep], lon_px, lat_px) if cfg["ir"]["grid"] == "file"
+            else np.zeros(int(keep.sum()), dtype=bool))
     table = {"area_km2": area[keep], "inside_area_km2": inside_km2[keep],
-             "inside_fraction": frac[keep], "contains_center": center[keep]}
+             "inside_fraction": frac[keep], "contains_center": center[keep],
+             "touches_edge": edge}
     return done(gpd.GeoDataFrame(table, geometry=list(geoms[keep]), crs="EPSG:4326"))

@@ -26,7 +26,10 @@ CHOICES = {
     "ir.time_rule": {"floor_hour", "nearest_half_hour"},
     "ir.grid": {"legacy_fixed", "file"},
     "search.circle": {"planar_degrees", "geodesic"},
-    "quadrants.method": {"geographic_boxes"},
+    "quadrants.method": {"geographic_boxes", "azimuth"},
+    "ir.domain": {"crop", "window"},
+    "ir.window.cache": {"masks", "none"},
+    "tracks.selection": {"none", "box"},
     "distance.method": {"planar_degrees", "geodesic"},
     "metrics.asymmetry_quadrants": {"all", "valid"},
     "metrics.dispersion_denominator": {"quadrant_radius", "r_out"},
@@ -54,6 +57,7 @@ REQUIRES = {
 COMPATIBLE = {
     ("segmentation.polygons", "pixel_edges"): ("ir.grid", {"file"}),
     ("itcz.cut_method", "pixels"): ("ir.grid", {"file"}),
+    ("ir.domain", "window"): ("ir.grid", {"file"}),
     ("segmentation.connectivity", 4): ("segmentation.polygons",
                                        {"make_valid", "pixel_edges"}),
     # make_valid deletes the one-pixel links, it cannot keep corner-joined clouds
@@ -65,6 +69,9 @@ RANGES = {
     "search.min_inside_fraction": (0.0, 1.0),
     "search.min_inside_area_km2": (0.0, 1.0e7),
     "outer_radius.threshold_ms": (0.1, 30.0),
+    "ir.window.margin_deg": (1.0, 40.0),
+    "tracks.min_fixes": (1, 1000),
+    "tracks.cut_after_lat_deg": (0.0, 90.0),
 }
 
 

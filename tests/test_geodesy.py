@@ -70,3 +70,17 @@ def test_solidity_follows_distance_method():
     # the 2.3 arcs are drawn in degrees: r/111.1 degrees of longitude is only
     # about 0.9 r km at 25N, so they enclose less area and S comes out larger
     assert s_geo < s_planar
+
+
+def test_azimuth_quadrants_have_no_box_limits():
+    from rocloud.radii import quadrant_masks
+
+    cfg = load_config(REPO_ROOT / "configs" / "default.yaml")
+    # points NE, NW, SW, SE of a centre at 30N 140W (outside the 2.3 boxes)
+    x = np.array([-139.0, -141.0, -141.0, -139.0, -140.0])
+    y = np.array([31.0, 31.0, 29.0, 29.0, 31.0])           # last: due north
+    m = quadrant_masks(x, y, -140.0, 30.0, cfg)
+    assert m["ne"].tolist() == [True, False, False, False, True]
+    assert m["nw"].tolist() == [False, True, False, False, False]
+    assert m["sw"].tolist() == [False, False, True, False, False]
+    assert m["se"].tolist() == [False, False, False, True, False]

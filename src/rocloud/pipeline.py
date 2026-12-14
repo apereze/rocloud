@@ -30,14 +30,20 @@ log = logging.getLogger(__name__)
 
 RESULT_COLUMNS = ["r_ne", "r_nw", "r_sw", "r_se", "r_mean",
                   "asymmetry", "dispersion", "solidity", "n_clouds",
-                  "n_quadrants", "radius_source", "error"]
+                  "n_edge_clouds", "n_quadrants", "radius_source", "error"]
 
 
 def _fix_clouds(job):
     """Cloud polygons of one fix; never raises (worker function)."""
     i, time, lon, lat, r_out_km, cfg = job
     try:
-        clouds = cloud_polygons(ir_image(time, cfg), lon, lat, r_out_km, cfg)
+        window = cfg["ir"].get("domain", "crop") == "window"
+        if window and (lat > cfg["quadrants"]["max_fix_lat_deg"]
+                       or not np.isfinite(r_out_km)):
+            clouds = empty_clouds()          # no radii: do not read the image
+        else:
+            clouds = cloud_polygons(ir_image(time, cfg, lon, lat, r_out_km),
+                                    lon, lat, r_out_km, cfg)
         error = ""
     except Exception as exc:  # recorded per fix, the storm goes on
         clouds, error = empty_clouds(), f"{type(exc).__name__}: {exc}"
@@ -77,6 +83,8 @@ def run_storm(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
     out["dispersion"] = metrics.dispersion(tracks, radii, clouds, cfg)
     out["solidity"] = metrics.solidity(tracks, radii, clouds, cfg)
     out["n_clouds"] = np.bincount(fix, minlength=len(tracks))
+    edge = clouds["touches_edge"].to_numpy(dtype=bool)
+    out["n_edge_clouds"] = np.bincount(fix[edge], minlength=len(tracks))
     out["n_quadrants"] = n_quadrants
     out["radius_source"] = source
     out["error"] = errors

@@ -120,6 +120,32 @@ All notable changes to this project are documented here. The format follows
   R_W06. It reproduces the PA21 cases of ITCHI and the r_out of the regression
   inputs within 3.5 km (Alex 2010, PA21 file; John 2024, 2025 extension).
   `compare_configs.py` also reports `r_out_km`.
+- IBTrACS input (V6b): `rocloud.tracks.read_ibtracs` reads IBTrACS v04 netCDF
+  basin files (`IBTrACS.NA.v04r01.nc`, `IBTrACS.EP.v04r01.nc`): the USA (NHC,
+  HURDAT2) records at 00, 06, 12 and 18 UTC, ATCF identifiers and names, wind in
+  m/s, mean R34 in km, no outer radius. `read_tracks` and `rocloud run
+  --tracks` accept `.nc` files; with IBTrACS the run requires
+  `outer_radius.source: w06`. Files go to `paths.ibtracs` (`data/raw/tracks`,
+  not versioned). Adapted from `itchi-core` (`ibtracs.py`), reduced to the
+  fields ROCLOUD uses.
+- V6 measured and adopted: R_W06 differs from the r_out of the track files by
+  −0.5 km on average (at most 3.2 km); no radius changes. The benefit is a
+  single definition of r_out for every year and any track source.
+- V7 (whole track): option `ir.domain: window` reads, for each fix, a window of
+  r_out + `ir.window.margin_deg` (10°) around it instead of the fixed crop
+  0-40N, 130-10W; with `ir.window.cache: masks` only the bit-packed cloud mask
+  of each window is stored (`paths.mask_cache`, tens of kB per fix) so that
+  re-runs need no download. `quadrants.method: azimuth` assigns vertices by
+  geodesic azimuth from the centre, without the 2.3 boxes; `itcz.lon_range`
+  covers both basins (180-0W). `tracks.selection: box` applies the criterion of
+  the 2.3 database (at least 3 fixes in 130-60W, 10-35N) and ends each track
+  before its first fix north of 35N. Fixes without r_out or north of the cut
+  do not read images. Every cloud carries `touches_edge` and every fix
+  `n_edge_clouds` (clouds cut by the edge of the image: radius possibly
+  underestimated). `rocloud run --years`, `io.read_database` and
+  `scripts/compare_with_v23.py` (v3 against the published 2.3 database, storm
+  by storm). `explain_fix_change.py` and `plot_fix.py` use the r_out of the
+  configuration.
 
 Planned:
 

@@ -9,9 +9,15 @@ name: default
 paths:
   ir_cache: data/interim/ir_cache          # local copies of MERGIR crops
   output: outputs/database
+  ibtracs: data/raw/tracks                 # IBTrACS.NA/EP.v04r01.nc (not versioned)
+  mask_cache: data/interim/cloud_masks     # (v3) cloud masks of the IR windows, ~30 kB each
 
 tracks:
   mws_unit: kt                             # unit of the wind column in the input track
+  selection: box                           # (v3) storms with >= min_fixes fixes in the box (2.3 criterion)
+  box: [-130.0, -60.0, 10.0, 35.0]         # lon_min, lon_max, lat_min, lat_max
+  min_fixes: 3
+  cut_after_lat_deg: 35.0                  # the track ends before its first fix north of this
 
 ir:
   sources: [cache, opendap]                # tried in this order
@@ -21,6 +27,10 @@ ir:
     lat_index: [1648, 2748]                # 0.018S - 40.006N
     lon_index: [1374, 4673]                # 129.998W - 9.986W
   grid: file                               # (v3) pixel coordinates from the file
+  domain: window                           # (v3) window around each fix (crop: fixed crop of 2.3)
+  window:
+    margin_deg: 10.0                       # half size = r_out + margin (degrees of latitude)
+    cache: masks                           # keep only the cloud mask of each window (none: nothing)
 
 segmentation:
   tb_threshold_c: -40.0                    # cloud if Tb - 273.15 <= threshold (float32, as 2.3)
@@ -48,10 +58,10 @@ itcz:
   lat_max_deg: 10.0                        # (v3) band of the 2024 article
   north_branch: false                      # (v3) no cut when the circle misses the band
   cut_method: pixels                       # (v3) ITCZ pixels cleared before tracing; no polygon repair
-  lon_range: [-130.0, -10.0]
+  lon_range: [-180.0, 0.0]                 # (v3) whole NA and EP basins
 
 quadrants:
-  method: geographic_boxes                 # NE, NW, SW, SE limited by the boxes below
+  method: azimuth                          # (v3) geodesic azimuth from the centre (2.3: geographic_boxes)
   lon_range: [-130.0, -10.0]
   lat_range: [0.0, 40.0]
   max_fix_lat_deg: 35.0                    # fixes further north are not processed
