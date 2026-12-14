@@ -21,6 +21,8 @@ keywords:
   - tropical cyclone size
   - infrared imagery
   - GPM MERGIR
+  - GPM IMERG
+  - IBTrACS
 preferred-citation:
   type: article
   authors:
@@ -60,3 +62,23 @@ references:
     title: "NCEP/CPC L3 Half Hourly 4km Global (60S - 60N) Merged IR V1"
     year: 2017
     doi: 10.5067/P4HZB9N27EKU
+  - type: dataset
+    authors:
+      - name: "NOAA National Centers for Environmental Information"
+    title: "International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4"
+    doi: 10.25921/82ty-9e16
+  - type: dataset
+    authors:
+      - family-names: Huffman
+        given-names: George J.
+      - family-names: Stocker
+        given-names: Erich F.
+      - family-names: Bolvin
+        given-names: David T.
+      - family-names: Nelkin
+        given-names: Eric J.
+      - family-names: Tan
+        given-names: Jackson
+    title: "GPM IMERG Final Precipitation L3 Half Hourly 0.1 degree x 0.1 degree V07"
+    year: 2023
+    doi: 10.5067/GPM/IMERG/3B-HH/07

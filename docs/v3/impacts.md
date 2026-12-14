@@ -595,3 +595,36 @@ Caveat: in October the EP ITCZ can lie between 10 and 12N, so part of the
 cloud now counted south of such storms may be ITCZ convection; the V3b inside
 rule limits it but does not remove it.
 
+## V8. Radius of the precipitation band, RPB (2026-12-14)
+
+`RORB.py` of 2.3 ported to the package (`rocloud.rpb`, `rocloud.imerg`) with the
+options of version 3. Rain is the mean IMERG Final V07 rate over the hour
+centred on the fix (`rpb.time_window: hour_centered`; 2.3 took the half hour
+that starts at the fix, from IMERG V06B) of at least 2.5 mm/h; a rain region
+counts if it touches the area of the ROCLOUD radii of the same fix (four
+geodesic arcs), as in 2.3. Each IMERG granule already holds the mean rate of
+its half hour, so the two half hours are averaged, not added. IMERG V07 Final
+starts on 2000-06-01: 1998 to May 2000 have no RPB.
+
+Check on Alex 2010 (IBTrACS input, all of version 3): RPB in 32 of 32 fixes,
+no error. In the first fix the RPB mean (1489 km) is twice the ROCLOUD mean
+(705 km): a rain region that touches the ROCLOUD area counts whole. The option
+`rpb.min_inside_fraction` applies the inside rule of V3b to rain regions; it
+stays at 0 (as 2.3) until the statistics of RPB against Rp over the whole
+database are seen. Differences with the RPB of the 2.3 database are not
+measured: input product (IMERG V06B vs V07), time window and ROCLOUD area all
+changed.
+
+## V9. Production 1998-2025 (in progress, 2026-12-14)
+
+Selection: NA 342 storms, 8 523 fixes; EP 486 storms, 13 303 fixes. Images are
+read as windows from Earthdata and only their masks are stored (about 31 kB
+per fix for the cloud masks). Reading each window with one DAP4 request
+(`rocloud.dap`) instead of opening the granule with netCDF-C gave identical
+values (same 846 x 984 window of MERGIR, same IMERG maximum) and raised the
+rate from about 16 to 21 fixes per minute for the IR (4 processes) and from 10
+to 57 for IMERG (3 processes). Opening granules with netCDF-C under load failed
+intermittently with HTTP 401 inside the OPeNDAP service (reading the DMR++);
+reads are retried 5 times. [TO COMPLETE: end of the downloads, final run from
+the masks, quality control with `scripts/qc_run.py`, counts of the database.]
+

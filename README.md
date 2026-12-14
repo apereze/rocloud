@@ -10,14 +10,16 @@ asymmetry (A), dispersion (D) and solidity (S).
 
 Version 2.3 produced the database described in Perez-Estrada and Dominguez (2024)
 for 191 North Atlantic and 336 eastern North Pacific TCs over the Middle Americas
-(2000-2020). This repository freezes that version (tag `v2.3.0`) and is the home
-of ROCLOUD 3, which will cover every TC track with MERGIR coverage (1998 onwards)
-with geodesic distances and a homogeneous outer radius.
+(2000-2020). This repository freezes that version (tag `v2.3.0`), keeps it
+reproducible (`v2.3.1`, `configs/experiments/legacy_v23.yaml`) and is the home of
+ROCLOUD 3: whole tracks from IBTrACS (1998 onwards), outer radius from the
+Willoughby et al. (2006) wind profile, geodesic distances, ITCZ band 0-10°N,
+quadrants by azimuth, and the radius of the precipitation band (RPB) from IMERG V07.
 
-> **Status.** `v2.3.1` is ROCLOUD 2.3 rewritten as an installable package with
-> current libraries (`src/rocloud`, command `rocloud`). With
-> `configs/experiments/legacy_v23.yaml` it reproduces the published database
-> exactly in the regression cases. The method changes of ROCLOUD 3 come next.
+> **Status.** Branch `v3`: ROCLOUD 3 is implemented (`configs/default.yaml`); each
+> change of method is an option measured against 2.3 in
+> [docs/v3/impacts.md](docs/v3/impacts.md). The 1998-2025 database is being
+> produced; release `v3.0.0` follows its quality control.
 
 ## Data
 
@@ -25,10 +27,10 @@ Inputs, all available online:
 
 | Input | Source | Access |
 |---|---|---|
-| Best tracks | HURDAT2 (NHC) and IBTrACS v04r01 (NCEI) | HTTPS, no account |
+| Best tracks | IBTrACS v04r01 (NCEI; NHC records), [doi:10.25921/82ty-9e16](https://doi.org/10.25921/82ty-9e16) | HTTPS, no account; files in `data/raw/tracks` |
 | Infrared imagery | GPM_MERGIR.1, NCEP/CPC 4 km merged IR, half hourly, 60°S-60°N, 1998 onwards ([doi:10.5067/P4HZB9N27EKU](https://doi.org/10.5067/P4HZB9N27EKU)) | NASA Earthdata (OPeNDAP), free account |
-| Precipitation (RPB) | GPM IMERG V07 half hourly | NASA Earthdata, free account |
-| Outer radius, 2000-2020 (v2.3 only) | Pérez-Alarcón et al. (2021) | regression input only |
+| Precipitation (RPB) | GPM IMERG Final V07 half hourly, from June 2000 ([doi:10.5067/GPM/IMERG/3B-HH/07](https://doi.org/10.5067/GPM/IMERG/3B-HH/07)) | NASA Earthdata (OPeNDAP, DAP4), free account |
+| Outer radius | computed (W06 profile, Pérez-Alarcón et al. 2021); 2000-2020 files of PA21 only in the regression | — |
 
 Earthdata credentials go in `~/.netrc` (Linux/WSL) and must never be committed.
 
@@ -58,13 +60,24 @@ python -m pytest
 
 ### Running
 
-From the repository root, with the environment active:
+From the repository root, with the environment active. ROCLOUD 3, the whole
+database (IBTrACS basin files in `data/raw/tracks`):
 
 ```bash
-# download the IR images of a storm into the cache (Earthdata account needed)
-rocloud fetch-ir --config configs/experiments/legacy_v23.yaml \
-    --tracks tests/data/regression/alex2010_pa21_block.dat
-# compute ROCLOUD for a basin file of PA21 (or several single-storm files)
+# IR and RPB in one pass (downloads what is missing, stores only masks)
+rocloud run --config configs/default.yaml \
+    --tracks data/raw/tracks/IBTrACS.NA.v04r01.nc data/raw/tracks/IBTrACS.EP.v04r01.nc \
+    --years 1998 2025 --out outputs/v3_full --workers 4
+# or: IR first and the IMERG masks at the same time, then the run above
+rocloud run --config configs/experiments/v3_without_rpb.yaml ...   # IR only
+rocloud fetch-rain --config configs/default.yaml --tracks ... --years 1998 2025
+python scripts/qc_run.py outputs/v3_full          # quality control of a run
+```
+
+`--select` keeps the storms listed in a file (one ATCF identifier per line).
+ROCLOUD 2.3, as published (regression input):
+
+```bash
 rocloud run --config configs/experiments/legacy_v23.yaml \
     --tracks tests/data/regression/alex2010_pa21_block.dat --out outputs/database
 ```
@@ -72,8 +85,11 @@ rocloud run --config configs/experiments/legacy_v23.yaml \
 The default output is the layout of the published database: one file per
 basin (`NA_TCSize_<first>_<last>.dat`, `EP_...`), one block per storm with a
 HURDAT2-style header and fixed-width records (date, time, position, MWS, CPSL,
-ROCLOUD radii, Rp, A, D, S, RPB radii). `rocloud run` also writes a log
-(`rocloud.log`) and, if any fix failed, `<storm>_errors.csv`. How each part of
+ROCLOUD radii, Rp, A, D, S, RPB radii; version 3 adds the number of quadrants
+with cloud and the origin of each radius, see `docs/database_README_v3.txt`).
+`rocloud run` also writes `rocloud_fixes.csv` (every column of every fix, with
+quality flags and errors), a log (`rocloud.log`) and, if any fix failed,
+`<storm>_errors.csv`. How each part of
 the method is implemented is explained in [docs/architecture.md](docs/architecture.md).
 `legacy/ROCLoud_V2.3.py` is kept unchanged for reference only.
 
@@ -103,7 +119,12 @@ before every commit that touches `src/` and before every tag.
 - The 2021-2024 extension is not homogeneous with 2000-2020 (different outer
   radius and latitude cut-off). Details in `docs/historial/README.md`.
 - Since October 2026 MERGIR is served from Earthdata Cloud; scripts that point to
-  `disc2.gesdisc.eosdis.nasa.gov` no longer work.
+  `disc2.gesdisc.eosdis.nasa.gov` no longer work. ROCLOUD 3 asks the OPeNDAP
+  service for each window with one DAP4 request (`rocloud.dap`); opening the
+  granules with netCDF-C is about 8 times slower and fails more often under load.
+- Downloaded images are not kept: only the cloud and rain masks of each window
+  (`data/interim/cloud_masks`, `data/interim/rain_masks`, tens of kB per fix),
+  which is all a re-run with the same thresholds needs.
 
 ## Authors
 

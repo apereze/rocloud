@@ -6,6 +6,10 @@ before the next one starts. The tables go to `docs/v3/impacts.md`, so every
 difference between ROCLOUD 3 and the 2024 database can be traced to a change
 and sized. Work happens on the branch `v3`, one step per commit.
 
+Status on 2026-12-14: V1-V8 implemented and adopted (measured effects in
+`impacts.md`); V9 in production. Final values of every option are those of
+`configs/default.yaml`.
+
 | Step | Change | Option(s) | Expected effect |
 |---|---|---|---|
 | V1 | Tool to measure changes; coordinates of the image instead of the fixed grid of `convcoor`; nearest half-hour image | `ir.grid: file`, `ir.time_rule: nearest_half_hour` | 1-2 km, up to one pixel towards 10°W; none for fixes on the hour |

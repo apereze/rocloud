@@ -184,6 +184,10 @@ All notable changes to this project are documented here. The format follows
 - `docs/database_README_v3.txt`: description of the version 3 database
   (168-character records, columns by position, method, changes from 2.3,
   references), draft for the Mendeley release.
+- Documentation of version 3: README (inputs, production commands, masks),
+  `docs/architecture.md` (production chain and new modules), roadmap status,
+  `impacts.md` (V8 RPB, V9 production), `docs/v3/release.md` (checklist, texts
+  for GitHub, Zenodo and Mendeley), data references in `CITATION.cff`.
 
 Planned:
 

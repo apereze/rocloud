@@ -129,8 +129,9 @@ Information. https://doi.org/10.25921/82ty-9e16
 GPM IMERG Final Precipitation L3 Half Hourly 0.1 degree x 0.1 degree V07
 (GPM_3IMERGHH). NASA GES DISC. https://doi.org/10.5067/GPM/IMERG/3B-HH/07
 
-NCEP/CPC L3 Half Hourly 4km Global (60S-60N) Merged IR V1 (GPM_MERGIR). NASA
-GES DISC. https://disc.gsfc.nasa.gov/datacollection/GPM_MERGIR_1.html
+Janowiak, J., Joyce, B., & Xie, P. (2017). NCEP/CPC L3 Half Hourly 4km Global
+(60S-60N) Merged IR V1 (GPM_MERGIR). NASA GES DISC.
+https://doi.org/10.5067/P4HZB9N27EKU
 
 Landsea, C. W., & Franklin, J. L. (2013). Atlantic Hurricane Database
 Uncertainty and Presentation of a New Database Format. Monthly Weather Review,

@@ -50,12 +50,15 @@ config_hash(cfg)              # SHA-256 written in the metadata of every product
 |---|---|---|---|
 | `tracks.mws_unit` | unit of the wind column of the input | km/h | kt |
 | `ir.time_rule` | which image is used for a fix | HH:00 of the hourly file | nearest half hour |
-| `ir.crop` | MERGIR window, native indices | rows 1648-2748, columns 1374-4673 (0-40°N, 130-10°W) | same until the domain is extended |
+| `ir.domain`, `ir.crop`, `ir.window` | where the image comes from | fixed crop, rows 1648-2748, columns 1374-4673 (0-40°N, 130-10°W) | window of r_out + 10° around each fix; only its cloud mask is stored |
 | `ir.grid` | pixel to longitude/latitude | fixed origin and spacing of `convcoor` | coordinates of the file |
 | `segmentation` | cloud threshold, contour length, minimum area | Tb − 273.15 ≤ −40 °C, > 10 points, ≥ 800 km² | same; coldest-pixel quirk fixed |
 | `search.circle` | search circle of radius r_out | circle in degrees (r_out / 111.1) | geodesic circle |
 | `itcz.lat_max_deg` | northern edge of the ITCZ band | 15°N | 10°N |
-| `quadrants` | quadrant boxes and latitude cut-off | 130-10°W, 0-40°N, fixes ≤ 35°N | same until the domain is extended |
+| `quadrants` | quadrant assignment and latitude cut-off | boxes 130-10°W, 0-40°N, fixes ≤ 35°N | geodesic azimuth from the centre, fixes ≤ 35°N |
+| `tracks.selection` | storms and fixes processed | the input lists | ≥ 3 fixes in 130-60°W, 10-35°N; track cut before its first fix north of 35°N |
+| `outer_radius` | r_out | column of the track file | W06 profile (PA21 configuration), as R_W06 in ITCHI |
+| `rpb` | radius of the precipitation band | not computed by the package | IMERG V07, fix ± 30 min, ≥ 2.5 mm/h |
 | `distance` | distances | degrees × 111.1 km (× 111.11 in D) | geodesic |
 | `metrics` | A, D, S definitions | A with empty quadrants, D over quadrant radius, S over 4-arc polygon | valid quadrants, r_out, convex hull |
 | `output` | written product | `database` layout, MWS in truncated km/h, fixes without radii dropped | `database` layout, MWS in knots, every fix kept |
@@ -267,7 +270,7 @@ r/111.1 degrees. The quadrant boxes do not change.
 
 | Format | File | Content |
 |---|---|---|
-| `database` (default) | `<basin>_TCSize_<first>_<last>.dat`, one per basin (AL → NA, EP and CP → EP) | layout of the published database: per storm, header `AL012010,               ALEX,     32,` and fixed-width records of 156 characters, `date time lat lon MWS CPSL rne rnw rsw rse Rp A D S` + 4 RPB radii and RPB mean (−9999.00 until RPB exists); time order, header = records written, CRLF. `output.mws`: `kt` (v3) or `kmh_truncated` (as published); `output.keep_missing_fixes`: `true` (v3) or `false` (as published) |
+| `database` (default) | `<basin>_TCSize_<first>_<last>.dat`, one per basin (AL → NA, EP and CP → EP) | layout of the published database: per storm, header `AL012010,               ALEX,     32,` and fixed-width records of 156 characters, `date time lat lon MWS CPSL rne rnw rsw rse Rp A D S` + 4 RPB radii and RPB mean (−9999.00 where there is no RPB), and with `output.quadrant_columns` (v3) `n_quadrants` and `radius_source`, 168 characters; time order, header = records written, CRLF. `output.mws`: `kt` (v3) or `kmh_truncated` (as published); `output.keep_missing_fixes`: `true` (v3) or `false` (as published) |
 | `legacy_v23_dat` | `<storm>.dat` | the 2000-2020 database: 14 tab-separated columns `date time lat lon MWS CPSL rne rnw rsw rse Rp A D S`, radii with 2 decimals, −9999 missing, CRLF line ends |
 | `extension_2025_csv` | `<storm>.csv` | the 2021-2024 files: 16 comma-separated columns `dd mm yy hh lat lon R34 R rne rnw rsw rse Rp A D S` |
 | `netcdf` | `<storm>.nc` | one variable per result along `fix`, with units; global attributes with package version, git commit (`-dirty` if there are uncommitted changes), configuration name, its SHA-256 and full YAML |
@@ -298,3 +301,38 @@ the input unit.
 Replaced from 2.3: `input()` for the basin, `D:/` and `E:/` paths, the loop over
 `listado*.dat`, `print(i)` per fix and the silent `try/except` of the 2025
 notebook.
+
+## Version 3: whole tracks, windows and RPB
+
+The production chain of version 3 (`configs/default.yaml`):
+
+```
+IBTrACS (NA, EP) ──read_ibtracs──► NHC records at 00/06/12/18 UTC + special records
+        ──select_storms──► >= 3 fixes in 130-60W, 10-35N; cut before the first fix north of 35N
+        ──apply_outer_radius──► r_out = R_W06 (W06 profile, 2 m/s, PA21)
+for each fix (processes):
+        window of r_out + 10 deg ──dap──► MERGIR Tb (one DAP4 request) ──► cloud mask (stored)
+        cloud_polygons (ITCZ cleared on the pixels, inside rule) ──► radii by azimuth
+for each storm: Rp, A, D, S; empty quadrants take r_out (letter W)
+for each fix with radii (from June 2000):
+        IMERG V07, fix +- 30 min ──dap──► rain mask (stored) ──► rpb.rpb_radii
+──► basin files of the database + rocloud_fixes.csv (every column of every fix)
+```
+
+| Module | Role |
+|---|---|
+| `tracks.read_ibtracs`, `tracks.select_storms` | IBTrACS v04 basin files: USA (HURDAT2) records, ATCF identifiers, wind in m/s, mean R34; selection criterion of the 2.3 database |
+| `wind_profile` | W06 profile, copied from `itchi-core` (`wind_profiles.py`), and `apply_outer_radius` (`outer_radius.source: w06`) |
+| `mergir.ir_window`, `mergir.window_subset` | window around a fix: from a cached crop (regression), from a stored cloud mask, or from Earthdata with one DAP4 request; the mask (bit-packed, about 30 kB) is all the segmentation needs |
+| `dap` | one authenticated HTTP request per subset (`.dap.nc4?dap4.ce=`), persistent Earthdata session per process |
+| `radii.quadrant_masks` | `quadrants.method: azimuth`: NE [0, 90), SE [90, 180), SW [180, 270), NW [270, 360) degrees of geodesic azimuth |
+| `segmentation.touches_edge` | clouds that reach the edge of the window (`n_edge_clouds`: radius possibly underestimated) |
+| `imerg` | IMERG V07 half hours of a fix (`rpb.time_window`), averaged, stored as a rain mask |
+| `rpb` | RPB of `RORB.py` with the options of version 3 |
+
+Downloads and computation are separated by the stored masks: `rocloud run`
+downloads what is missing and computes; a second `rocloud run` with the same
+threshold reads only the masks (minutes instead of hours). `rocloud fetch-rain`
+stores the IMERG masks while the IR is being read. Failed fixes keep their row
+with the error and are retried by running the same command again.
+
