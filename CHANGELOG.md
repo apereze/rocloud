@@ -122,7 +122,9 @@ All notable changes to this project are documented here. The format follows
   `compare_configs.py` also reports `r_out_km`.
 - IBTrACS input (V6b): `rocloud.tracks.read_ibtracs` reads IBTrACS v04 netCDF
   basin files (`IBTrACS.NA.v04r01.nc`, `IBTrACS.EP.v04r01.nc`): the USA (NHC,
-  HURDAT2) records at 00, 06, 12 and 18 UTC, ATCF identifiers and names, wind in
+  HURDAT2) records at 00, 06, 12 and 18 UTC plus the special records at other
+  hours (landfall, intensity peak), as in the 2.3 database, without the
+  3-hourly interpolated times; ATCF identifiers and names, wind in
   m/s, mean R34 in km, no outer radius. `read_tracks` and `rocloud run
   --tracks` accept `.nc` files; with IBTrACS the run requires
   `outer_radius.source: w06`. Files go to `paths.ibtracs` (`data/raw/tracks`,

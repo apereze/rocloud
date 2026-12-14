@@ -80,6 +80,9 @@ def _ibtracs_like(path):
                          np.array([[25.0, 25.0, 30.0, 30.0], [20.0] * 4])),
             "usa_pres": (("storm", "date_time"),
                          np.array([[1006.0, 1006.0, 1005.0, 1005.0], [1008.0] * 4])),
+            # HURDAT2 special record (landfall) at 03 UTC in the first storm
+            "usa_record": (("storm", "date_time"),
+                           np.array([[b"", b"L", b"", b""], [b""] * 4])),
             "usa_r34": (("storm", "date_time", "quadrant"),
                         np.array([[[0.0] * 4, [0.0] * 4, [60.0, 40.0, 0.0, 20.0],
                                    [0.0] * 4], [[0.0] * 4] * 4])),
@@ -92,13 +95,13 @@ def test_ibtracs_synoptic_usa_records(tmp_path):
     tracks = read_tracks(_ibtracs_like(tmp_path / "IBTrACS.NA.test.nc"))
     assert list(tracks.columns) == STANDARD_COLUMNS
     alex = tracks[tracks["storm_id"] == "AL012010"]
-    # 00 and 06 UTC only (03 and 09 are interpolated times)
-    assert alex["time"].dt.hour.tolist() == [0, 6]
+    # 00 and 06 UTC and the landfall record at 03 UTC (09 is interpolated)
+    assert alex["time"].dt.hour.tolist() == [0, 3, 6]
     assert alex["storm_name"].iloc[0] == "ALEX"
-    assert alex["vmax_ms"].tolist() == pytest.approx([25 * 0.514444, 30 * 0.514444],
-                                                     rel=1e-5)
+    assert alex["vmax_ms"].tolist() == pytest.approx(
+        [25 * 0.514444, 25 * 0.514444, 30 * 0.514444], rel=1e-5)
     assert alex["r34_km"].isna().iloc[0]
-    assert alex["r34_km"].iloc[1] == pytest.approx(40.0 * 1.852)   # mean of 60, 40, 20
+    assert alex["r34_km"].iloc[2] == pytest.approx(40.0 * 1.852)   # mean of 60, 40, 20
     assert alex["r_out_km"].isna().all()
     # no ATCF id: the SID; no USA position at 09 UTC is irrelevant (not synoptic)
     other = tracks[tracks["storm_id"] == "2010200N10260"]

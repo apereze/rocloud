@@ -112,7 +112,7 @@ def read_pa21_blocks(path: str | Path, mws_unit: str = "kmh") -> pd.DataFrame:
 
 
 IBTRACS_VARIABLES = ["sid", "name", "usa_atcf_id", "time", "usa_lat", "usa_lon",
-                     "usa_wind", "usa_pres", "usa_r34"]
+                     "usa_wind", "usa_pres", "usa_r34", "usa_record"]
 NM_TO_KM = 1.852
 
 
@@ -129,8 +129,9 @@ def ibtracs_table(ds, synoptic_only: bool = True) -> pd.DataFrame:
     dataset (dimensions ``storm`` x ``date_time``).
 
     Rows are the times with a USA position; with ``synoptic_only`` only 00, 06,
-    12 and 18 UTC (IBTrACS adds 3-hourly interpolated times; HURDAT2 special
-    records such as landfalls at other hours are left out, as in the database).
+    12 and 18 UTC plus the special records of HURDAT2 at other hours (landfall,
+    intensity peak; non-empty ``usa_record``), as in the 2.3 database. The
+    3-hourly times that IBTrACS interpolates are left out.
     ``storm_id`` is the ATCF identifier (``AL012010``), or the IBTrACS SID where
     there is none; wind from kt to m/s; ``r34_km`` is the mean of the positive
     quadrant radii (nmi to km); ``r_out_km`` is NaN.
@@ -142,7 +143,10 @@ def ibtracs_table(ds, synoptic_only: bool = True) -> pd.DataFrame:
     if synoptic_only:
         stamp = pd.DatetimeIndex(time.ravel())
         on_hour = np.asarray((stamp.hour % 6 == 0) & (stamp.minute == 0))
-        keep &= on_hour.reshape(lat.shape)
+        on_hour = on_hour.reshape(lat.shape)
+        if "usa_record" in ds:
+            on_hour |= _decode(ds["usa_record"].values) != ""
+        keep &= on_hour
     storm, step = np.nonzero(keep)
 
     sid = _decode(ds["sid"].values)
