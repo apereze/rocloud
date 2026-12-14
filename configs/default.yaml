@@ -87,6 +87,9 @@ rpb:                                       # radius of the precipitation band (R
   time_window: hour_centered               # (v3) fix +- 30 min (2.3: half_hour_after)
   threshold_mm_h: 2.5
   min_contour_points: 21                   # 2.3 keeps contours with more than 20 points
+  min_inside_fraction: 0.0                 # (to decide) inside rule of V3b for rain regions; 0 = 2.3
+  min_inside_area_km2: 0.0
+  keep_center_rain: false
 
 output:
   format: database                         # basin files in the layout of the published database

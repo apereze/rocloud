@@ -31,6 +31,7 @@ CHOICES = {
     "ir.window.cache": {"masks", "none"},
     "tracks.selection": {"none", "box"},
     "rpb.enabled": {True, False},
+    "rpb.keep_center_rain": {True, False},
     "ir.access": {"dap4_subset", "opendap"},
     "rpb.access": {"dap4_subset", "opendap"},
     "rpb.time_window": {"half_hour_after", "hour_centered", "three_hour_centered"},
@@ -78,6 +79,8 @@ RANGES = {
     "tracks.min_fixes": (1, 1000),
     "tracks.cut_after_lat_deg": (0.0, 90.0),
     "rpb.threshold_mm_h": (0.01, 100.0),
+    "rpb.min_inside_fraction": (0.0, 1.0),
+    "rpb.min_inside_area_km2": (0.0, 1.0e7),
     "rpb.min_contour_points": (1, 10000),
 }
 

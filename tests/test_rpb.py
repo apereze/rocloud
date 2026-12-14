@@ -103,3 +103,17 @@ def test_rain_with_one_dap4_request_per_half_hour(tmp_path, monkeypatch):
     assert len(requests) == 2                               # 17:30 and 18:00
     assert requests[0][1].startswith("/Grid/precipitation[0][")
     assert rain.sum() == 100 and rain.shape == (lat.size, lon.size)
+
+
+def test_inside_rule_drops_rain_that_barely_touches():
+    lat, lon = np.arange(10.0, 30.05, 0.1), np.arange(-100.0, -69.95, 0.1)
+    yy, xx = np.meshgrid(lat, lon, indexing="ij")
+    # long elliptical band from 4.4 to 14 degrees east of the centre: touches the
+    # 500 km ROCLOUD area (4.8 degrees) with a tiny part of its area
+    band = ((xx + 80.8) / 4.8) ** 2 + ((yy - 20.0) / 0.6) ** 2 <= 1.0
+    radii = np.array([500.0, 500.0, 500.0, 500.0])
+    whole = rpb.rpb_radii(band, lat, lon, -90.0, 20.0, radii, 500.0, CFG)
+    assert whole[0] > 1300.0                                    # 2.3: counts whole
+    rule = deep_merge(CFG, {"rpb": {"min_inside_fraction": 0.25}})
+    assert np.isnan(rpb.rpb_radii(band, lat, lon, -90.0, 20.0, radii, 500.0,
+                                  rule)).all()

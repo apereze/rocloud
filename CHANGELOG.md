@@ -177,6 +177,13 @@ All notable changes to this project are documented here. The format follows
   instead of opening the granule with netCDF-C (`ir.access` / `rpb.access`:
   `dap4_subset`, or `opendap` for the previous reader). Measured on one IMERG
   window: 0.7 s against 5.8 s.
+- `rpb.min_inside_fraction` (with `min_inside_area_km2`, `keep_center_rain`):
+  optional inside rule of V3b for the rain regions of the RPB, with the
+  ROCLOUD area as search area (0 = as 2.3: a region that touches counts whole).
+  Applied from the stored rain masks, no download needed.
+- `docs/database_README_v3.txt`: description of the version 3 database
+  (168-character records, columns by position, method, changes from 2.3,
+  references), draft for the Mendeley release.
 
 Planned:
 

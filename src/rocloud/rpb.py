@@ -7,7 +7,10 @@ arcs with the ROCLOUD quadrant radii): the RPB describes how the moderate rain
 is spread inside the cloud extent. As in 2.3, the contours of the rain mask
 need more than 20 points (``rpb.min_contour_points``), there is no area filter,
 the ITCZ is removed with a castle sized by the ROCLOUD mean radius, a quadrant
-without rain has radius 0 and the mean is that of the positive radii. Version 3
+without rain has radius 0 and the mean is that of the positive radii. A rain
+region that touches the ROCLOUD area counts whole; ``rpb.min_inside_fraction``
+(with ``min_inside_area_km2`` and ``keep_center_rain``) applies to it the inside
+rule of the clouds (V3b), 0 = as 2.3. Version 3
 applies the same options as ROCLOUD: ITCZ band and cut on the pixels
 (``itcz``), geodesic arcs and distances (``distance.method``), quadrants by
 azimuth (``quadrants.method``).
@@ -46,7 +49,19 @@ def rain_polygons(rain, grid_lat, grid_lon, lon: float, lat: float, radii,
                       for c in contours], dtype=object)
     if len(geoms) == 0:
         return geoms
-    return geoms[shapely.intersects(geoms, arc_area(lon, lat, radii, cfg))]
+    area = arc_area(lon, lat, radii, cfg)
+    geoms = geoms[shapely.intersects(geoms, area)]
+    opts = cfg["rpb"]
+    if opts.get("min_inside_fraction", 0.0) > 0 and len(geoms):
+        # the inside rule of V3b, with the ROCLOUD area as the search area
+        inside_km2, frac = segmentation.inside_share(geoms, area)
+        keep = frac >= opts["min_inside_fraction"]
+        if opts.get("min_inside_area_km2", 0.0) > 0:
+            keep |= inside_km2 >= opts["min_inside_area_km2"]
+        if opts.get("keep_center_rain", False):
+            keep |= segmentation.contains_center(geoms, lon, lat)
+        geoms = geoms[keep]
+    return geoms
 
 
 def rpb_radii(rain, grid_lat, grid_lon, lon: float, lat: float, radii, r_mean: float,
