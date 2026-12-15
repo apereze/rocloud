@@ -28,7 +28,6 @@ import logging
 import os
 import time
 import warnings
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
@@ -175,26 +174,27 @@ def available(fix_time, cfg: dict) -> bool:
 
 def _fetch(job) -> str:
     t, lon, lat, r_out, cfg = job
-    rain_mask(t, lon, lat, r_out, cfg)
-    return "ok"
+    try:
+        rain_mask(t, lon, lat, r_out, cfg)
+        return "ok"
+    except Exception as exc:  # recorded per fix
+        log.error("rain %s: %s", t, exc)
+        return f"error: {exc}"
+
+
+def _stalled(job) -> str:
+    return "error: stalled (no answer from the server)"
 
 
 def prefetch(tracks: pd.DataFrame, cfg: dict, workers: int = 4) -> dict:
     """Fill the rain-mask cache for every fix that can have an RPB; returns
     ``{fix time: "ok" | "error: ..."}``. Independent of the IR, so it can run
     while the IR windows are being read."""
+    from .pool import run_jobs, stall_seconds
+
     max_lat = cfg["quadrants"]["max_fix_lat_deg"]
     jobs = [(f.time, f.lon, f.lat, f.r_out_km, cfg)
             for f in tracks.itertuples(index=False)
             if np.isfinite(f.r_out_km) and f.lat <= max_lat and available(f.time, cfg)]
-    result = {}
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(_fetch, job): job[0] for job in jobs}
-        for future in as_completed(futures):
-            t = futures[future]
-            try:
-                result[t] = future.result()
-            except Exception as exc:  # recorded per fix
-                result[t] = f"error: {exc}"
-                log.error("rain %s: %s", t, exc)
-    return result
+    status = run_jobs(_fetch, jobs, max(workers, 2), stall_seconds(cfg), _stalled)
+    return {job[0]: v for job, v in zip(jobs, status, strict=True)}

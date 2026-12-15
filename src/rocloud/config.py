@@ -72,6 +72,7 @@ COMPATIBLE = {
 
 # numeric options and their allowed closed interval
 RANGES = {
+    "run.stall_timeout_s": (30.0, 86400.0),
     "search.min_inside_fraction": (0.0, 1.0),
     "search.min_inside_area_km2": (0.0, 1.0e7),
     "outer_radius.threshold_ms": (0.1, 30.0),

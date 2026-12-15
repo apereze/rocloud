@@ -6,6 +6,11 @@
 
 name: default
 
+run:
+  # (v3) a pool where no fix finishes for this long is stopped; its fixes are
+  # recorded as stalled and retried by running the same command again
+  stall_timeout_s: 600
+
 paths:
   ir_cache: data/interim/ir_cache          # local copies of MERGIR crops
   output: outputs/database

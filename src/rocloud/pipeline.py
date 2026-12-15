@@ -14,7 +14,6 @@ whole storm.
 from __future__ import annotations
 
 import logging
-from concurrent.futures import ProcessPoolExecutor
 
 import geopandas as gpd
 import numpy as np
@@ -22,6 +21,7 @@ import pandas as pd
 
 from . import imerg, metrics, rpb
 from .mergir import ir_image
+from .pool import run_jobs, stall_seconds
 from .radii import quadrant_radii
 from .segmentation import cloud_polygons, empty_clouds
 from .wind_profile import apply_outer_radius
@@ -66,6 +66,19 @@ def _fix_rpb(job):
         return np.full(5, np.nan), error
 
 
+STALLED = "Stalled: no answer from the server; run the same command again"
+
+
+def _stalled_clouds(job):
+    clouds = empty_clouds()
+    clouds.insert(0, "fix", job[0])
+    return clouds, STALLED
+
+
+def _stalled_rpb(job):
+    return np.full(5, np.nan), STALLED
+
+
 def storm_rpb(out: pd.DataFrame, cfg: dict, workers: int = 1):
     """RPB columns of every fix with ROCLOUD radii and IMERG coverage."""
     values = np.full((len(out), 5), np.nan)
@@ -76,11 +89,7 @@ def storm_rpb(out: pd.DataFrame, cfg: dict, workers: int = 1):
         if np.isfinite(radii[i]).all() and imerg.available(f.time, cfg):
             jobs.append((f.time, f.lon, f.lat, f.r_out_km, radii[i], f.r_mean, cfg))
             rows.append(i)
-    if workers > 1 and len(jobs) > 1:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            done = list(pool.map(_fix_rpb, jobs))
-    else:
-        done = [_fix_rpb(job) for job in jobs]
+    done = run_jobs(_fix_rpb, jobs, workers, stall_seconds(cfg), _stalled_rpb)
     for i, (v, e) in zip(rows, done, strict=True):
         values[i], errors[i] = v, e
     return values, errors
@@ -90,11 +99,7 @@ def storm_clouds(tracks: pd.DataFrame, cfg: dict, workers: int = 1):
     """Cloud polygons of every fix (``fix`` = row position) and per-fix errors."""
     jobs = [(i, f.time, f.lon, f.lat, f.r_out_km, cfg)
             for i, f in enumerate(tracks.itertuples(index=False))]
-    if workers > 1 and len(jobs) > 1:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            done = list(pool.map(_fix_clouds, jobs))
-    else:
-        done = [_fix_clouds(job) for job in jobs]
+    done = run_jobs(_fix_clouds, jobs, workers, stall_seconds(cfg), _stalled_clouds)
     clouds = gpd.GeoDataFrame(pd.concat([c for c, _ in done], ignore_index=True),
                               geometry="geometry", crs="EPSG:4326")
     return clouds, [e for _, e in done]

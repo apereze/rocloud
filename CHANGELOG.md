@@ -184,6 +184,11 @@ All notable changes to this project are documented here. The format follows
 - `docs/database_README_v3.txt`: description of the version 3 database
   (168-character records, columns by position, method, changes from 2.3,
   references), draft for the Mendeley release.
+- Watchdog of the process pools (`rocloud.pool`, `run.stall_timeout_s`, 600 s):
+  if no fix finishes for that long (a request to Earthdata left open, seen twice
+  on 2026-12-14), the pool is stopped, its fixes are recorded as stalled and the
+  run goes on; running the same command again retries them. Used by `run` (IR
+  and RPB) and `fetch-rain`.
 - Documentation of version 3: README (inputs, production commands, masks),
   `docs/architecture.md` (production chain and new modules), roadmap status,
   `impacts.md` (V8 RPB, V9 production), `docs/v3/release.md` (checklist, texts
