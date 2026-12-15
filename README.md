@@ -16,10 +16,10 @@ ROCLOUD 3: whole tracks from IBTrACS (1998 onwards), outer radius from the
 Willoughby et al. (2006) wind profile, geodesic distances, ITCZ band 0-10°N,
 quadrants by azimuth, and the radius of the precipitation band (RPB) from IMERG V07.
 
-> **Status.** Branch `v3`: ROCLOUD 3 is implemented (`configs/default.yaml`); each
-> change of method is an option measured against 2.3 in
-> [docs/v3/impacts.md](docs/v3/impacts.md). The 1998-2025 database is being
-> produced; release `v3.0.0` follows its quality control.
+> **Status.** ROCLOUD 3.0.0 (`configs/default.yaml`) produced the version 3
+> database, 1998-2025 (822 storms, 21 635 fixes; format and method in
+> [docs/database_README_v3.txt](docs/database_README_v3.txt)). Each change of
+> method is measured against 2.3 in [docs/v3/impacts.md](docs/v3/impacts.md).
 
 ## Data
 

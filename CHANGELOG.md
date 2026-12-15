@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-15
+
+ROCLOUD 3: whole IBTrACS tracks (1998-2025, storms with at least 3 fixes in
+130-60W, 10-35N, cut before the first fix north of 35N), outer radius from the
+Willoughby et al. (2006) wind profile, image windows read from Earthdata (DAP4)
+with only their masks stored, geodesic distances, ITCZ band 0-10N on the
+pixels, inside rule, quadrants by azimuth, empty quadrants filled with r_out,
+D over r_out, S over the convex hull of the clouds, RPB from IMERG V07 Final
+(hour centred on the fix, June 2000 to September 2025), records of 168
+characters. Database version 3: 822 storms, 21 635 fixes. Each change is
+measured against 2.3 in `docs/v3/impacts.md`;
+`configs/experiments/legacy_v23.yaml` still reproduces the published 2.3
+database.
+
 ### Added
 
 - `scripts/compare_configs.py`: effect of configuration changes with respect to

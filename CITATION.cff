@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use ROCLOUD, please cite the software and the article below."
 title: "ROCLOUD: Radius of the Outermost CLOUD of tropical cyclones"
 type: software
-version: 2.3.1
-date-released: 2026-12-07
+version: 3.0.0
+date-released: 2026-12-15
 license: MIT
 repository-code: "https://github.com/apereze/rocloud"
 authors:
