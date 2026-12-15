@@ -611,15 +611,17 @@ no RPB (`rpb.first_date`, `rpb.last_date`).
 Check on Alex 2010 (IBTrACS input, all of version 3): RPB in 32 of 32 fixes,
 no error. In the first fix the RPB mean (1489 km) is twice the ROCLOUD mean
 (705 km): a rain region that touches the ROCLOUD area counts whole. The option
-`rpb.min_inside_fraction` applies the inside rule of V3b to rain regions; it
-stays at 0 (as 2.3) until the statistics of RPB against Rp over the whole
-database are seen. Differences with the RPB of the 2.3 database are not
-measured: input product (IMERG V06B vs V07), time window and ROCLOUD area all
-changed.
+`rpb.min_inside_fraction` applies the inside rule of V3b to rain regions. It
+stays at 0, as in 2.3: over the whole database (V9) the RPB mean is 0.74 Rp
+(median; 0.55-0.90 between quartiles) and exceeds 1.5 Rp in only 1.9 % of the
+fixes, so the cases like Alex's first fix are rare. Differences with the RPB of
+the 2.3 database mix three changes (IMERG V06B vs V07, time window, ROCLOUD
+area); they are given in V9.
 
-## V9. Production 1998-2025 (in progress, 2026-12-14)
+## V9. Production 1998-2025 (2026-12-14/15)
 
-Selection: NA 342 storms, 8 523 fixes; EP 486 storms, 13 303 fixes. Images are
+Selection: NA 342 storms, 8 523 fixes; EP 486 storms, 13 303 fixes (6 storms
+that cross between basins counted in both files, see below). Images are
 read as windows from Earthdata and only their masks are stored (about 31 kB
 per fix for the cloud masks). Reading each window with one DAP4 request
 (`rocloud.dap`) instead of opening the granule with netCDF-C gave identical
@@ -627,6 +629,59 @@ values (same 846 x 984 window of MERGIR, same IMERG maximum) and raised the
 rate from about 16 to 21 fixes per minute for the IR (4 processes) and from 10
 to 57 for IMERG (3 processes). Opening granules with netCDF-C under load failed
 intermittently with HTTP 401 inside the OPeNDAP service (reading the DMR++);
-reads are retried 5 times. [TO COMPLETE: end of the downloads, final run from
-the masks, quality control with `scripts/qc_run.py`, counts of the database.]
+reads are retried 5 times. Two runs stopped with every worker waiting on a
+request that never answered; since then a watchdog stops a pool where no fix
+finishes in 10 minutes (`run.stall_timeout_s`) and records its fixes as
+stalled. The downloads ended on 2026-12-15 (cloud masks about 25 kB, rain
+masks about 7 kB per fix; under 1 GB in all).
+
+Two corrections came out of the quality control of the first complete run:
+IMERG V07 Final ends on 2025-09-30 (production stopped; V08 Final is not yet
+published), so October-November 2025 have no RPB instead of an HTTP 404 error
+(`rpb.last_date`); and 6 storms that cross between the Atlantic and the
+eastern Pacific (AL102010, AL172003, AL162016, AL022022, AL132022, EP022013)
+are in both IBTrACS basin files and were processed twice (191 duplicated
+fixes); they are now read once (`cli.drop_seen`).
+
+Final run (`configs/default.yaml`, from the masks; `scripts/qc_run.py`):
+
+| | All | NA | EP |
+|---|---|---|---|
+| storms | 822 | 341 | 481 (1 CP) |
+| fixes | 21 635 | 8 512 | 13 123 |
+| fixes with ROCLOUD radii | 21 593 (99.8 %) | 8 512 | 13 081 |
+| failed fixes | 42 | 0 | 42 |
+| fixes with >= 1 quadrant W / all four W | 5 820 / 1 734 | 1 583 / 64 | 4 237 / 1 670 |
+| clouds at the window edge | 51 (0.2 %) | 30 | 21 |
+| D > 1 | 562 | 197 | 365 |
+| Rp median (5-95 %), km | 620 (292-909) | 631 (327-933) | 615 (264-886) |
+| fixes that can have RPB / with RPB | 20 143 / 17 084 | 7 914 / 7 629 | 12 229 / 9 455 |
+| RPB / Rp median (5-95 %) | 0.74 (0.32-1.23) | 0.73 (0.35-1.18) | 0.74 (0.30-1.27) |
+
+The 42 failed fixes (7 EP storms of 1999-2023) are GEOS topology errors at
+longitudes beyond 165W or 175E: their window crosses the antimeridian. They are
+documented as a limitation of 3.0.0. Quadrants without cloud follow intensity:
+at least one W quadrant in 48.5 % of the TD fixes, 21.3 % of the TS fixes and
+2.1 % of the hurricane fixes; the four W (no cloud at all, Rp = r_out) are
+mostly eastern Pacific depressions (1 496 of 1 734).
+
+Comparison with the published 2.3 database (2000-2020, `read_database`, pairs
+by storm and fix time): 521 of its 527 storms are in version 3, which adds 103
+storms in those years. In the shared storms 11 491 fixes are in both, 290 only
+in 2.3 (latitudes 6.5-34.8N) and 2 385 only in version 3 (whole tracks).
+
+| variable | pairs | mean v3 - 2.3 | median | mean abs. diff. | r |
+|---|---|---|---|---|---|
+| Rp (km) | 11 491 | +6.6 | -6.6 | 57.8 | 0.87 |
+| A | 11 491 | -0.09 | 0.00 | 0.14 | 0.49 |
+| D | 11 460 | 0.00 | -0.01 | 0.14 | 0.62 |
+| S | 11 460 | +0.17 | +0.14 | 0.17 | 0.68 |
+| RPB mean (km) | 10 118 | +10.8 | -8.1 | 115.7 | 0.74 |
+
+Rp keeps the 2.3 values without bias (r = 0.87): the changes of V1-V7 move
+single fixes (Patricia, Debby 2012 north of 25N) but not the sample. A changes
+most (quadrants by azimuth and filled empty quadrants), S rises by 0.17 (convex
+hull of all the clouds, V5) and RPB scatters around the 2.3 values (V8). Why 6
+storms of 2.3 are not in version 3, and the 103 new ones, is to be listed per
+storm before the article.
 

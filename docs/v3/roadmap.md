@@ -36,3 +36,16 @@ Each variable gets: fixes compared, mean difference (new − base), mean and
 maximum absolute difference, share of fixes that change by more than 0.005 and
 fixes whose missing status changes. The two regression storms are the default
 sample; from V2 on, a larger sample (a whole season per basin) should be added.
+
+## After 3.0.0
+
+- Windows that cross the antimeridian (42 fixes of 7 eastern Pacific storms
+  fail with GEOS topology errors west of 165W).
+- `scripts/mask_status.py` looks for masks at the fix time; special records off
+  the half hour are stored at the time of their image, so they look missing.
+- One process pool per storm logs in to Earthdata again for every storm; reuse
+  the pool across storms.
+- List per storm the 6 storms of 2.3 not in version 3 and the 103 new storms of
+  2000-2020 (selection with IBTrACS fixes).
+- `n_edge_clouds` as a column of the database; a log line for window mode
+  instead of "0 images".

@@ -3,8 +3,11 @@ Version 3 (ROCLOUD 3.0.0), 1998-2025
 Authors: Adolfo Perez, Christian Dominguez & Felix Nieto.
 Universidad Nacional Autónoma de México (UNAM), Mexico City, Mexico
 
-[TO CONFIRM before publishing: storm and fix counts, Zenodo DOI of the
-software, decision on the RPB inside rule, date of the IBTrACS file]
+822 storms (341 North Atlantic, 481 Eastern Pacific including 1 Central
+Pacific) and 21 635 fixes; ROCLOUD radii in 21 593 fixes (99.8 %), RPB in
+17 084 of the 20 143 fixes with IMERG V07 Final coverage.
+[TO CONFIRM before publishing: Zenodo DOI of the software, download date of
+the IBTrACS v04r01 files]
 
 CONTENT
 
@@ -19,7 +22,8 @@ precipitation by quadrant (RPB) of the tropical cyclones (TCs) of the North
 Atlantic and the Eastern Pacific that affected the Middle Americas from 1998
 to 2025. A storm is included when at least 3 of its best-track fixes lie in
 130-60W, 10-35N; its whole track is kept, ending before its first fix north
-of 35N. Fixes are the 00, 06, 12 and 18 UTC records of the NHC best track
+of 35N. A storm that crosses between basins is listed once, in the file of
+its identifier. Fixes are the 00, 06, 12 and 18 UTC records of the NHC best track
 (HURDAT2, read from IBTrACS v04r01) plus the special records at other hours
 (landfall, intensity maximum).
 
@@ -63,6 +67,17 @@ separated by spaces only because of the widths; read them by position):
 Missing values are -9999 (-9999.00 in the 10-character columns). Every fix of
 a selected track is listed: a fix without image, without IMERG coverage or
 north of 35N has its radii as -9999.
+
+Known limitations:
+- 42 fixes of 7 Eastern Pacific storms near 180 degrees have no ROCLOUD radii
+  (their image window crosses the antimeridian, which version 3.0.0 does not
+  handle). They lie more than 4000 km from the Middle Americas.
+- 1 734 fixes have no cloud in any quadrant (origin WWWW): their Rp equals
+  r_out. Most are tropical depressions (1 534) and 1 670 are in the Eastern
+  Pacific; 5 820 fixes have at least one quadrant without cloud. Filter by the
+  last column when the cloud size itself is needed.
+- 3 059 fixes with IMERG coverage have no rain region of at least 2.5 mm/h
+  touching the ROCLOUD area (no RPB).
 
 METHOD (summary; details in the software documentation)
 
