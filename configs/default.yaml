@@ -6,12 +6,24 @@
 
 name: default
 
+run:
+  # (v3) a pool where no fix finishes for this long is stopped; its fixes are
+  # recorded as stalled and retried by running the same command again
+  stall_timeout_s: 600
+
 paths:
   ir_cache: data/interim/ir_cache          # local copies of MERGIR crops
   output: outputs/database
+  ibtracs: data/raw/tracks                 # IBTrACS.NA/EP.v04r01.nc (not versioned)
+  mask_cache: data/interim/cloud_masks     # (v3) cloud masks of the IR windows, ~30 kB each
+  rain_cache: data/interim/rain_masks      # (v3) rain masks of the IMERG windows (RPB)
 
 tracks:
   mws_unit: kt                             # unit of the wind column in the input track
+  selection: box                           # (v3) storms with >= min_fixes fixes in the box (2.3 criterion)
+  box: [-130.0, -60.0, 10.0, 35.0]         # lon_min, lon_max, lat_min, lat_max
+  min_fixes: 3
+  cut_after_lat_deg: 35.0                  # the track ends before its first fix north of this
 
 ir:
   sources: [cache, opendap]                # tried in this order
@@ -21,23 +33,42 @@ ir:
     lat_index: [1648, 2748]                # 0.018S - 40.006N
     lon_index: [1374, 4673]                # 129.998W - 9.986W
   grid: file                               # (v3) pixel coordinates from the file
+  domain: window                           # (v3) window around each fix (crop: fixed crop of 2.3)
+  access: dap4_subset                      # one HTTP request per window (opendap: netCDF-C, slower)
+  window:
+    margin_deg: 10.0                       # half size = r_out + margin (degrees of latitude)
+    cache: masks                           # keep only the cloud mask of each window (none: nothing)
 
 segmentation:
   tb_threshold_c: -40.0                    # cloud if Tb - 273.15 <= threshold (float32, as 2.3)
   drop_coldest_when_complete: false        # (v3) fix of known issue 9
   min_contour_points: 11                   # 2.3 keeps contours with more than 10 points
+  polygons: opencv_raw                     # contour through the pixel centres (2.3; 800 km2 refers to it)
+  connectivity: 8                          # (V4b) parts joined through a corner pixel are one cloud
+                                           # (make_valid needs 4)
   min_area_km2: 800.0                      # geodesic area, WGS84
+
+outer_radius:                              # r_out, radius of the search circle
+  source: w06                              # (v3) W06 profile from vmax and lat (track: value of the file)
+  threshold_ms: 2.0                        # PA21: wind of the outer radius
+  rmax_variant: pa21                       # PA21 coefficients of the empirical Rmax
 
 search:
   circle: geodesic                         # (v3) geodesic circle of radius r_out
+  min_inside_fraction: 0.25                # (v3) a cloud counts if >= 25 % of its area is
+                                           # inside the circle (2.3: touching is enough, 0)
+  min_inside_area_km2: 5000.0              # (v3) ...or >= 5000 km2 of it is inside
+  keep_center_cloud: true                  # (v3) ...or it covers the storm centre
 
 itcz:
   enabled: true
   lat_max_deg: 10.0                        # (v3) band of the 2024 article
-  lon_range: [-130.0, -10.0]
+  north_branch: false                      # (v3) no cut when the circle misses the band
+  cut_method: pixels                       # (v3) ITCZ pixels cleared before tracing; no polygon repair
+  lon_range: [-180.0, 0.0]                 # (v3) whole NA and EP basins
 
 quadrants:
-  method: geographic_boxes                 # NE, NW, SW, SE limited by the boxes below
+  method: azimuth                          # (v3) geodesic azimuth from the centre (2.3: geographic_boxes)
   lon_range: [-130.0, -10.0]
   lat_range: [0.0, 40.0]
   max_fix_lat_deg: 35.0                    # fixes further north are not processed
@@ -48,11 +79,28 @@ distance:
 metrics:
   asymmetry_quadrants: valid               # (v3) only quadrants with radius > 0
   dispersion_denominator: r_out            # (v3) common denominator
-  solidity_denominator: convex_hull        # (v3) as in the literature
+  solidity_denominator: convex_hull        # (v3) hull of all clouds (Zhou and Matyas 2021)
+  missing_quadrant_radius: r_out           # (v3) quadrant without cloud: radius of the wind profile
+
+rpb:                                       # radius of the precipitation band (RORB.py of 2.3)
+  enabled: true                            # (v3) computed with the ROCLOUD radii of the same fix
+  opendap_url: "dap4://opendap.earthdata.nasa.gov/collections/C2723754847-GES_DISC/granules/GPM_3IMERGHH.07%3A3B-HHR.MS.MRG.3IMERG.{date}-S{start}-E{end}.{minute}.V07B.HDF5"
+  group: Grid                              # HDF5 group of the variables
+  access: dap4_subset                      # one HTTP request per half hour (opendap: netCDF-C)
+  variable: precipitation                  # mean rate of the half hour, mm/h (V07; V06: precipitationCal)
+  first_date: "2000-06-01"                 # start of IMERG V07 Final
+  last_date: "2025-09-30"                  # end of IMERG V07 Final (V08 Final not yet out)
+  time_window: hour_centered               # (v3) fix +- 30 min (2.3: half_hour_after)
+  threshold_mm_h: 2.5
+  min_contour_points: 21                   # 2.3 keeps contours with more than 20 points
+  min_inside_fraction: 0.0                 # (to decide) inside rule of V3b for rain regions; 0 = 2.3
+  min_inside_area_km2: 0.0
+  keep_center_rain: false
 
 output:
   format: database                         # basin files in the layout of the published database
   mws: kt                                  # integer knots (the published files hold truncated km/h)
   keep_missing_fixes: true                 # every fix of the track, -9999 where there are no radii
+  quadrant_columns: true                   # (v3) n_quadrants and radius_source after the RPB columns
   missing_value: -9999
   decimals: 2

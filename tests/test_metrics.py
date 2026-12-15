@@ -51,6 +51,65 @@ def test_mean_radius_and_asymmetry_quirk():
     assert a3[0] == 0.4 and np.isnan(a3[1])
 
 
+V5 = deep_merge(CFG, {"metrics": {"missing_quadrant_radius": "r_out",
+                                   "asymmetry_quadrants": "valid",
+                                   "dispersion_denominator": "r_out",
+                                   "solidity_denominator": "convex_hull"}})
+
+
+def test_missing_quadrants_take_the_wind_radius():
+    nan = np.nan
+    radii = pd.DataFrame({"r_ne": [500.0, nan, nan, nan],
+                          "r_nw": [0.0, nan, nan, nan],
+                          "r_sw": [300.0, nan, nan, nan],
+                          "r_se": [400.0, nan, nan, nan]})
+    tracks = pd.DataFrame({"lat": [20.0, 20.0, 36.0, 20.0],
+                           "r_out_km": [600.0, 600.0, 600.0, 600.0]})
+    # 0: one empty quadrant; 1: image without clouds; 2: north of the cut;
+    # 3: no image (error)
+    errors = ["", "", "", "FileNotFoundError: no image"]
+    r, n, source = metrics.fill_missing_quadrants(radii, tracks, errors, V5)
+    np.testing.assert_array_equal(r.iloc[0], [500.0, 600.0, 300.0, 400.0])
+    np.testing.assert_array_equal(r.iloc[1], [600.0] * 4)
+    assert r.iloc[2:].isna().all().all()
+    assert source == ["CWCC", "WWWW", "----", "----"]
+    np.testing.assert_array_equal(n, [3, 0, nan, nan])
+    assert metrics.mean_radius(r)[0] == 450.0
+    assert metrics.asymmetry(r, V5)[0] == 0.5
+    # 2.3: nothing filled
+    r23, n23, source23 = metrics.fill_missing_quadrants(radii, tracks, errors, CFG)
+    pd.testing.assert_frame_equal(r23, radii)
+    assert source23 == ["C0CC", "----", "----", "----"]
+
+
+def _clouds(geoms, fix=0):
+    import geopandas as gpd
+
+    from rocloud import geodesy
+    return gpd.GeoDataFrame({"fix": [fix] * len(geoms),
+                             "area_km2": geodesy.area_km2(geoms)},
+                            geometry=list(geoms), crs="EPSG:4326")
+
+
+def test_dispersion_over_r_out():
+    tracks = pd.DataFrame({"lon": [-90.0], "lat": [0.0], "r_out_km": [222.22]})
+    radii = pd.DataFrame({c: [100.0] for c in metrics.RADII})
+    clouds = _clouds([box(-89.5, -0.5, -88.5, 0.5)])    # centroid 1 degree east
+    d = metrics.dispersion(tracks, radii, clouds, V5)   # planar: 111.11 km/degree
+    assert d[0] == 0.5
+
+
+def test_solidity_over_the_convex_hull():
+    tracks = pd.DataFrame({"lon": [-88.5], "lat": [0.5], "r_out_km": [500.0]})
+    radii = pd.DataFrame({c: [100.0] for c in metrics.RADII})
+    one = _clouds([box(-89.0, 0.0, -88.0, 1.0)])
+    assert metrics.solidity(tracks, radii, one, V5)[0] == 1.0
+    # two 1-degree squares 1 degree apart: hull 3 x 1 degrees, S = 2/3
+    two = _clouds([box(-90.0, 0.0, -89.0, 1.0), box(-88.0, 0.0, -87.0, 1.0)])
+    assert metrics.solidity(tracks, radii, two, V5)[0] == pytest.approx(2 / 3,
+                                                                        abs=0.01)
+
+
 CASES = {
     "alex2010": ("alex2010_input.dat", "kmh", "alex2010_v23.dat", "\t",
                  ["date", "time", "lat", "lon", "MWS", "CPSL"]),

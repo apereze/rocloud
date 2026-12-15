@@ -45,6 +45,8 @@ data/external/*
 outputs/database/*
 outputs/figures/*
 outputs/diagnostics/*
+outputs/v3_test/
+outputs/v3_full/
 !outputs/*/.gitkeep
 
 # Heavy scientific formats (exceptions are added explicitly where needed)
@@ -56,3 +58,7 @@ outputs/diagnostics/*
 *.parquet
 *.zip
 *.tar.gz
+outputs/v3_sample/
+outputs/mask_status/
+outputs/ir_retry/
+outputs/v3_final/

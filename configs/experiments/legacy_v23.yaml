@@ -8,9 +8,11 @@ paths:
 
 tracks:
   mws_unit: kmh                            # PA21 files store km/h (John 2024 input: m/s)
+  selection: none                          # the input lists were made beforehand
 
 ir:
   time_rule: floor_hour                    # image of HH:00 of the hourly file
+  domain: crop                             # fixed crop 0-40N, 130-10W
   grid: legacy_fixed                       # convcoor: fixed origin and spacing
   legacy_grid:
     lon0: -130.0
@@ -21,12 +23,26 @@ ir:
 
 segmentation:
   drop_coldest_when_complete: true         # known issue 9
+  polygons: opencv_raw                     # contour as traced; buffer(0) only in the ITCZ cut
+  connectivity: 8                          # OpenCV contours join pixels through corners
+
+outer_radius:
+  source: track                            # TCOR of the PA21 files / R of the 2025 files
 
 search:
   circle: planar_degrees                   # r_out / 111.1 degrees, 629 vertices
+  min_inside_fraction: 0.0                 # a cloud counts as soon as it touches the circle
+  min_inside_area_km2: 0.0
+  keep_center_cloud: false
 
 itcz:
   lat_max_deg: 15.0                        # the code used 15N, the article says 10N
+  north_branch: true                       # cut at 15.1N even if the circle misses the band
+  cut_method: polygon                      # geometric difference, buffer(0) on invalid contours
+  lon_range: [-130.0, -10.0]
+
+quadrants:
+  method: geographic_boxes                 # boxes limited to 130-10W, 0-40N
 
 distance:
   method: planar_degrees
@@ -37,7 +53,12 @@ metrics:
   asymmetry_quadrants: all                 # known issue 4: A = 1 if a quadrant is empty
   dispersion_denominator: quadrant_radius
   solidity_denominator: arc_polygon_v23
+  missing_quadrant_radius: zero            # empty quadrant: radius 0
+
+rpb:
+  enabled: false                           # the regression covers ROCLOUD only
 
 output:
   mws: kmh_truncated                       # as published (README says knots, values are km/h)
   keep_missing_fixes: false                # the published files drop fixes without radii
+  quadrant_columns: false                  # 156-character records, as published

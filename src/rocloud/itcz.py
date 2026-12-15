@@ -5,9 +5,11 @@ convection, except inside a square "notch" around the storm:
 
 - if the search circle touches the band, the mask is the band minus the
   square of half side r (in degrees) below the storm (a castle shape);
-- if the storm is north of the band and the circle does not touch it, the
-  mask is the band raised by 0.1° plus a column up to ``lat - r`` below the
-  storm (2.3 used 15.1°N);
+- if the storm is north of the band and the circle does not touch it, 2.3 still
+  removes the band raised by 0.1° plus a column up to ``lat - r`` below the
+  storm (15.1°N in 2.3), which truncates clouds south of the circle even though
+  there is no ITCZ to remove; ``itcz.north_branch: false`` (version 3) removes
+  nothing in that case;
 - otherwise nothing is removed.
 
 This reproduces ``geopandas.overlay(clouds, mask, how="difference")`` of 2.3,
@@ -36,11 +38,22 @@ def band(cfg: dict, top: float) -> Polygon:
     return Polygon([(lon0, 0), (lon0, top), (lon1, top), (lon1, 0)])
 
 
-def castle(lon: float, lat: float, r: float, top: float, cfg: dict) -> Polygon:
-    """Band up to ``top`` with the square notch of the storm (vertex order of 2.3)."""
+def _extent(r):
+    """(west, east, south) half sizes of the notch; a number means all equal."""
+    return (r, r, r) if np.isscalar(r) else tuple(r)
+
+
+def castle(lon: float, lat: float, r, top: float, cfg: dict) -> Polygon:
+    """Band up to ``top`` with the notch of the storm (vertex order of 2.3).
+
+    ``r`` is the half side of the square notch in degrees (2.3) or the extent
+    (west, east, south) of a geodesic search circle.
+    """
     lon0, lon1 = cfg["itcz"]["lon_range"]
-    return Polygon([(lon0, 0), (lon0, top), (lon - r, top), (lon - r, lat - r),
-                    (lon + r, lat - r), (lon + r, top), (lon1, top), (lon1, 0)])
+    west, east, south = _extent(r)
+    return Polygon([(lon0, 0), (lon0, top), (lon - west, top),
+                    (lon - west, lat - south), (lon + east, lat - south),
+                    (lon + east, top), (lon1, top), (lon1, 0)])
 
 
 def itcz_mask(lon: float, lat: float, r: float, circle: Polygon,
@@ -49,7 +62,7 @@ def itcz_mask(lon: float, lat: float, r: float, circle: Polygon,
     top = cfg["itcz"]["lat_max_deg"]
     if band(cfg, top).intersects(circle):
         return castle(lon, lat, r, top, cfg)
-    if lat > top:
+    if lat > top and cfg["itcz"].get("north_branch", True):
         return castle(lon, lat, r, top + 0.1, cfg)
     return None
 

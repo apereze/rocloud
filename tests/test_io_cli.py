@@ -133,8 +133,26 @@ def test_database_v3_options():
     assert lines[0].endswith(",     32,")       # all fixes kept
     assert lines[1][28:32] == "  25"           # 46.25 km/h = 25 kt
     assert lines[2][38:48] == "  -9999.00"      # fix without radii
+    assert lines[2][88:106] == " -9999 -9999 -9999"   # A, D, S keep their width
+    assert all(len(line) == 156 for line in lines[1:])
     legacy = io.database_text([result], CFG).split("\r\n")[:-1]
     assert legacy[0].endswith(",      1,") and len(legacy) == 2
+
+
+def test_database_quadrant_columns():
+    tracks = read_tracks(REG / "alex2010_pa21_block.dat", mws_unit="kmh")
+    result = tracks.assign(**{c: np.nan for c in METRICS}, n_quadrants=np.nan,
+                           radius_source="----")
+    result.loc[0, METRICS] = [500.0, 600.0, 300.0, 400.0, 450.0, 0.5, 0.5, 0.2]
+    result.loc[0, ["n_quadrants", "radius_source"]] = [3, "CWCC"]
+    v3 = deep_merge(CFG, {"output": {"keep_missing_fixes": True,
+                                     "quadrant_columns": True}})
+    lines = io.database_text([result], v3).split("\r\n")[1:-1]
+    assert all(len(line) == 168 for line in lines)
+    assert lines[0].endswith("     3  CWCC")
+    assert lines[1].endswith(" -9999  ----")
+    # without the option the records keep the published 156 characters
+    assert len(io.database_text([result], CFG).split("\r\n")[1]) == 156
 
 
 @pytest.mark.skipif(not REG_CACHE.exists(), reason="regression IR cache not built")
@@ -146,3 +164,31 @@ def test_cli_writes_published_database(tmp_path):
     assert status == 0
     written = tmp_path / "out" / "NA_TCSize_2010_2010.dat"
     _check_database_alex(written.read_bytes().decode("ascii"))
+
+
+def test_read_database_reads_the_published_block():
+    table = io.read_database(REG / "alex2010_database.dat")
+    assert len(table) == 32 and table["storm_id"].unique().tolist() == ["AL012010"]
+    first = table.iloc[0]
+    assert first["time"] == pd.Timestamp("2010-06-24 18:00")
+    assert (first["r_ne"], first["r_mean"], first["solidity"]) == (978.27, 750.78, 0.11)
+
+
+def test_database_writes_the_rpb_columns():
+    tracks = read_tracks(REG / "alex2010_pa21_block.dat", mws_unit="kmh")
+    result = tracks.assign(**{c: np.nan for c in METRICS})
+    result.loc[0, METRICS] = [500.0, 600.0, 300.0, 400.0, 450.0, 0.5, 0.5, 0.2]
+    result["rpb_ne"], result["rpb_nw"], result["rpb_sw"] = 300.0, 0.0, 250.5
+    result["rpb_se"], result["rpb_mean"] = 100.0, 216.83
+    line = io.database_text([result], CFG).split("\r\n")[1]
+    assert line[106:156] == "    300.00      0.00    250.50    100.00    216.83"
+
+
+def test_storm_in_two_basin_files_is_read_once():
+    """IBTrACS NA and EP files both hold storms that cross basins (Otto 2016)."""
+    na = pd.DataFrame({"storm_id": ["AL162016", "AL162016", "AL012016"]})
+    ep = pd.DataFrame({"storm_id": ["AL162016", "EP012016"]})
+    seen = set()
+    assert len(cli.drop_seen(na, seen, "NA")) == 3
+    assert list(cli.drop_seen(ep, seen, "EP")["storm_id"]) == ["EP012016"]
+    assert seen == {"AL162016", "AL012016", "EP012016"}

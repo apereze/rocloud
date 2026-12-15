@@ -10,6 +10,7 @@ from rocloud.config import (
     deep_merge,
     get,
     load_config,
+    validate,
 )
 
 LEGACY = REPO_ROOT / "configs" / "experiments" / "legacy_v23.yaml"
@@ -59,3 +60,38 @@ def test_hash_is_stable_and_sensitive():
     other = deep_merge(cfg, {"itcz": {"lat_max_deg": 10.0}})
     assert config_hash(other) != config_hash(cfg)
     assert get(other, "itcz.lat_max_deg") == 10.0
+
+
+def test_fraction_out_of_range_is_rejected(tmp_path):
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(yaml.safe_dump({"search": {"min_inside_fraction": 1.5}}))
+    with pytest.raises(ConfigError, match="min_inside_fraction"):
+        load_config(bad)
+
+
+def test_pixel_edges_needs_the_image_grid():
+    # legacy_v23 has the fixed grid of 2.3 (and its legacy_grid block)
+    cfg = deep_merge(load_config(LEGACY), {"segmentation": {"polygons": "pixel_edges"}})
+    with pytest.raises(ConfigError, match="needs ir.grid"):
+        validate(cfg)
+    validate(deep_merge(cfg, {"ir": {"grid": "file"}}))
+
+
+def test_edge_connectivity_needs_new_polygons():
+    cfg = deep_merge(load_config(LEGACY), {"segmentation": {"connectivity": 4}})
+    with pytest.raises(ConfigError, match="needs segmentation.polygons"):
+        validate(cfg)
+    validate(deep_merge(cfg, {"segmentation": {"polygons": "make_valid"}}))
+
+
+def test_make_valid_cannot_keep_corner_joined_clouds():
+    cfg = deep_merge(load_config(LEGACY), {"segmentation": {"polygons": "make_valid"}})
+    with pytest.raises(ConfigError, match="needs segmentation.connectivity"):
+        validate(cfg)
+
+
+def test_pixel_cut_needs_the_image_grid():
+    cfg = deep_merge(load_config(LEGACY), {"itcz": {"cut_method": "pixels"}})
+    with pytest.raises(ConfigError, match="needs ir.grid"):
+        validate(cfg)
+    validate(deep_merge(cfg, {"ir": {"grid": "file"}}))

@@ -26,19 +26,63 @@ CHOICES = {
     "ir.time_rule": {"floor_hour", "nearest_half_hour"},
     "ir.grid": {"legacy_fixed", "file"},
     "search.circle": {"planar_degrees", "geodesic"},
-    "quadrants.method": {"geographic_boxes"},
+    "quadrants.method": {"geographic_boxes", "azimuth"},
+    "ir.domain": {"crop", "window"},
+    "ir.window.cache": {"masks", "none"},
+    "tracks.selection": {"none", "box"},
+    "rpb.enabled": {True, False},
+    "rpb.keep_center_rain": {True, False},
+    "ir.access": {"dap4_subset", "opendap"},
+    "rpb.access": {"dap4_subset", "opendap"},
+    "rpb.time_window": {"half_hour_after", "hour_centered", "three_hour_centered"},
     "distance.method": {"planar_degrees", "geodesic"},
     "metrics.asymmetry_quadrants": {"all", "valid"},
     "metrics.dispersion_denominator": {"quadrant_radius", "r_out"},
     "metrics.solidity_denominator": {"arc_polygon_v23", "convex_hull"},
     "output.format": {"database", "legacy_v23_dat", "extension_2025_csv", "netcdf"},
     "output.mws": {"kt", "kmh_truncated"},
+    "search.keep_center_cloud": {True, False},
+    "itcz.north_branch": {True, False},
+    "segmentation.polygons": {"opencv_raw", "make_valid", "pixel_edges"},
+    "segmentation.connectivity": {4, 8},
+    "itcz.cut_method": {"polygon", "pixels"},
+    "metrics.missing_quadrant_radius": {"zero", "r_out"},
+    "output.quadrant_columns": {True, False},
+    "outer_radius.source": {"track", "w06"},
+    "outer_radius.rmax_variant": {"pa21", "w06"},
 }
 # options that must be present when another option takes a given value
 REQUIRES = {
     ("ir.grid", "legacy_fixed"): ["ir.legacy_grid"],
     ("distance.method", "planar_degrees"): [
         "distance.km_per_deg_radii", "distance.km_per_deg_dispersion"],
+}
+
+# options that only work together with a given value of another option
+COMPATIBLE = {
+    ("segmentation.polygons", "pixel_edges"): ("ir.grid", {"file"}),
+    ("itcz.cut_method", "pixels"): ("ir.grid", {"file"}),
+    ("ir.domain", "window"): ("ir.grid", {"file"}),
+    ("rpb.enabled", True): ("ir.grid", {"file"}),
+    ("segmentation.connectivity", 4): ("segmentation.polygons",
+                                       {"make_valid", "pixel_edges"}),
+    # make_valid deletes the one-pixel links, it cannot keep corner-joined clouds
+    ("segmentation.polygons", "make_valid"): ("segmentation.connectivity", {4}),
+}
+
+# numeric options and their allowed closed interval
+RANGES = {
+    "run.stall_timeout_s": (30.0, 86400.0),
+    "search.min_inside_fraction": (0.0, 1.0),
+    "search.min_inside_area_km2": (0.0, 1.0e7),
+    "outer_radius.threshold_ms": (0.1, 30.0),
+    "ir.window.margin_deg": (1.0, 40.0),
+    "tracks.min_fixes": (1, 1000),
+    "tracks.cut_after_lat_deg": (0.0, 90.0),
+    "rpb.threshold_mm_h": (0.01, 100.0),
+    "rpb.min_inside_fraction": (0.0, 1.0),
+    "rpb.min_inside_area_km2": (0.0, 1.0e7),
+    "rpb.min_contour_points": (1, 10000),
 }
 
 
@@ -76,6 +120,14 @@ def validate(cfg: dict) -> None:
         if get(cfg, dotted) == value:
             for other in needed:
                 get(cfg, other)
+    for (dotted, value), (other, allowed) in COMPATIBLE.items():
+        if get(cfg, dotted) == value and get(cfg, other) not in allowed:
+            raise ConfigError(f"{dotted} = {value!r} needs {other} in "
+                              f"{sorted(allowed)}")
+    for dotted, (lo, hi) in RANGES.items():
+        value = get(cfg, dotted)
+        if not isinstance(value, int | float) or not lo <= value <= hi:
+            raise ConfigError(f"{dotted} = {value!r}; must be a number in [{lo}, {hi}]")
 
 
 def load_config(experiment: str | Path | None = None,

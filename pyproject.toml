@@ -23,7 +23,7 @@ classifiers = [
 # Dependencies are added module by module as the refactor (v2.3.1) proceeds
 # opencv comes from conda (environment.yml): the PyPI wheel would shadow it
 dependencies = ["numpy", "pandas>=2", "pyyaml", "xarray", "netCDF4",
-                "shapely>=2", "geopandas", "pyproj"]
+                "shapely>=2.1", "geopandas", "pyproj", "rasterio"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "black", "isort", "pre-commit", "nbstripout"]
