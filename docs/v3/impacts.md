@@ -604,7 +604,9 @@ that starts at the fix, from IMERG V06B) of at least 2.5 mm/h; a rain region
 counts if it touches the area of the ROCLOUD radii of the same fix (four
 geodesic arcs), as in 2.3. Each IMERG granule already holds the mean rate of
 its half hour, so the two half hours are averaged, not added. IMERG V07 Final
-starts on 2000-06-01: 1998 to May 2000 have no RPB.
+covers 2000-06-01 to 2025-09-30 (production of V07 Final ended there; V08
+Final is not yet published): 1998 to May 2000 and October-November 2025 have
+no RPB (`rpb.first_date`, `rpb.last_date`).
 
 Check on Alex 2010 (IBTrACS input, all of version 3): RPB in 32 of 32 fixes,
 no error. In the first fix the RPB mean (1489 km) is twice the ROCLOUD mean

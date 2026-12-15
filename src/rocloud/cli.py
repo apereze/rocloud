@@ -66,6 +66,21 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def drop_seen(tracks: pd.DataFrame, seen: set, path) -> pd.DataFrame:
+    """Drop storms already read from an earlier track file and add the rest to
+    ``seen``. IBTrACS basin files hold the whole track of every storm that
+    entered the basin, so a storm that crosses between the Atlantic and the
+    eastern Pacific (Otto 2016) is in both files with the same identifier; it
+    is processed once, from the first file given."""
+    ids = set(tracks["storm_id"].unique())
+    again = sorted(ids & seen)
+    if again:
+        log.info("%s: %d storms already read from an earlier file: %s", path,
+                 len(again), ", ".join(again))
+    seen |= ids
+    return tracks[~tracks["storm_id"].isin(again)]
+
+
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     cfg = load_config(args.config)
@@ -90,7 +105,7 @@ def main(argv=None) -> int:
         selected = {ln.strip().removesuffix(".dat")
                     for ln in args.select.read_text().splitlines() if ln.strip()}
 
-    failed, n_storms, collected = 0, 0, []
+    failed, n_storms, collected, seen = 0, 0, [], set()
     for path in args.tracks:
         try:
             all_tracks = read_tracks(path, mws_unit=cfg["tracks"]["mws_unit"])
@@ -104,6 +119,7 @@ def main(argv=None) -> int:
             first = all_tracks.groupby("storm_id")["time"].transform("min").dt.year
             all_tracks = all_tracks[first.between(*args.years)]
         all_tracks = select_storms(all_tracks, cfg)
+        all_tracks = drop_seen(all_tracks, seen, path)
         log.info("%s: %d storms, %d fixes selected", path,
                  all_tracks["storm_id"].nunique(), len(all_tracks))
         if (all_tracks.attrs.get("format") == "ibtracs"

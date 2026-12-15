@@ -314,7 +314,7 @@ for each fix (processes):
         window of r_out + 10 deg ──dap──► MERGIR Tb (one DAP4 request) ──► cloud mask (stored)
         cloud_polygons (ITCZ cleared on the pixels, inside rule) ──► radii by azimuth
 for each storm: Rp, A, D, S; empty quadrants take r_out (letter W)
-for each fix with radii (from June 2000):
+for each fix with radii (June 2000 to September 2025):
         IMERG V07, fix +- 30 min ──dap──► rain mask (stored) ──► rpb.rpb_radii
 ──► basin files of the database + rocloud_fixes.csv (every column of every fix)
 ```

@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from rocloud import imerg
+from rocloud.cli import drop_seen
 from rocloud.config import load_config
 from rocloud.mergir import mask_path, window_bounds
 from rocloud.tracks import read_tracks, select_storms
@@ -53,13 +54,14 @@ def main() -> None:
     a = p.parse_args()
     cfg = load_config(a.config)
 
-    rows = []
+    rows, seen = [], set()
     for path in a.tracks:
         tr = read_tracks(path, mws_unit=cfg["tracks"]["mws_unit"])
         if a.years:                                    # same rule as the CLI
             first = tr.groupby("storm_id")["time"].transform("min").dt.year
             tr = tr[first.between(*a.years)]
-        tr = apply_outer_radius(select_storms(tr, cfg), cfg)
+        tr = drop_seen(select_storms(tr, cfg), seen, path)    # same rule as the CLI
+        tr = apply_outer_radius(tr, cfg)
         for sid, t in tr.groupby("storm_id", sort=False):
             rows.append(dict(file=path.name, storm_id=sid, year=t["time"].dt.year.min(),
                              **storm_status(t, cfg)))

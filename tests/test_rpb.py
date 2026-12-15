@@ -117,3 +117,11 @@ def test_inside_rule_drops_rain_that_barely_touches():
     rule = deep_merge(CFG, {"rpb": {"min_inside_fraction": 0.25}})
     assert np.isnan(rpb.rpb_radii(band, lat, lon, -90.0, 20.0, radii, 500.0,
                                   rule)).all()
+
+
+def test_imerg_coverage_ends_with_v07_final():
+    """IMERG V07 Final ends on 2025-09-30: later fixes have no RPB (no error)."""
+    assert imerg.available(pd.Timestamp("2025-09-30 18:00"), CFG)
+    assert not imerg.available(pd.Timestamp("2025-10-01 00:00"), CFG)
+    assert not imerg.available(pd.Timestamp("2000-06-01 00:00"), CFG)   # needs 31 May 23:30
+    assert imerg.available(pd.Timestamp("2000-06-01 06:00"), CFG)

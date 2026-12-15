@@ -182,3 +182,13 @@ def test_database_writes_the_rpb_columns():
     result["rpb_se"], result["rpb_mean"] = 100.0, 216.83
     line = io.database_text([result], CFG).split("\r\n")[1]
     assert line[106:156] == "    300.00      0.00    250.50    100.00    216.83"
+
+
+def test_storm_in_two_basin_files_is_read_once():
+    """IBTrACS NA and EP files both hold storms that cross basins (Otto 2016)."""
+    na = pd.DataFrame({"storm_id": ["AL162016", "AL162016", "AL012016"]})
+    ep = pd.DataFrame({"storm_id": ["AL162016", "EP012016"]})
+    seen = set()
+    assert len(cli.drop_seen(na, seen, "NA")) == 3
+    assert list(cli.drop_seen(ep, seen, "EP")["storm_id"]) == ["EP012016"]
+    assert seen == {"AL162016", "AL012016", "EP012016"}

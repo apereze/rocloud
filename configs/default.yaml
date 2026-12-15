@@ -89,6 +89,7 @@ rpb:                                       # radius of the precipitation band (R
   access: dap4_subset                      # one HTTP request per half hour (opendap: netCDF-C)
   variable: precipitation                  # mean rate of the half hour, mm/h (V07; V06: precipitationCal)
   first_date: "2000-06-01"                 # start of IMERG V07 Final
+  last_date: "2025-09-30"                  # end of IMERG V07 Final (V08 Final not yet out)
   time_window: hour_centered               # (v3) fix +- 30 min (2.3: half_hour_after)
   threshold_mm_h: 2.5
   min_contour_points: 21                   # 2.3 keeps contours with more than 20 points

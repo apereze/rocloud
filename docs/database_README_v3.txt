@@ -89,10 +89,11 @@ Shape metrics (Zick & Matyas, 2016; Zhou & Matyas, 2021):
 RPB. Pixels of GPM IMERG Final V07 with a mean rate >= 2.5 mm/h over the hour
 centred on the fix (two half-hourly fields) in the same window; external
 contours of more than 20 points that touch the area of the ROCLOUD radii (four
-geodesic arcs) [TO CONFIRM: inside rule]; ITCZ removed as for ROCLOUD; radius
+geodesic arcs) (a rain region that touches it counts whole, as in 2.3); ITCZ removed as for ROCLOUD; radius
 by quadrant as for ROCLOUD, 0 for a quadrant without rain; the mean is that of
-the positive quadrant radii. IMERG V07 Final starts on 2000-06-01: earlier
-fixes have no RPB.
+the positive quadrant radii. IMERG V07 Final covers 2000-06-01 to 2025-09-30
+(its production ended there; V08 Final is not yet published): fixes outside
+those dates have no RPB (-9999).
 
 CHANGES WITH RESPECT TO VERSION 2.3 (Perez-Estrada & Dominguez, 2024)
 

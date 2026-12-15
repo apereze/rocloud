@@ -189,6 +189,12 @@ All notable changes to this project are documented here. The format follows
   on 2026-12-14), the pool is stopped, its fixes are recorded as stalled and the
   run goes on; running the same command again retries them. Used by `run` (IR
   and RPB) and `fetch-rain`.
+- RPB only where IMERG V07 Final exists: `rpb.last_date` (2025-09-30, end of
+  V07 Final production); October-November 2025 fixes have no RPB instead of an
+  HTTP 404 error.
+- A storm in more than one track file (IBTrACS NA and EP hold the whole track
+  of storms that cross between basins: 6 storms in 1998-2025, e.g. Otto 2016)
+  is processed once, from the first file (`cli.drop_seen`); it was duplicated.
 - Documentation of version 3: README (inputs, production commands, masks),
   `docs/architecture.md` (production chain and new modules), roadmap status,
   `impacts.md` (V8 RPB, V9 production), `docs/v3/release.md` (checklist, texts

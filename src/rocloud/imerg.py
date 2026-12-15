@@ -167,9 +167,13 @@ def rain_mask(fix_time, lon: float, lat: float, r_out_km: float, cfg: dict):
 
 
 def available(fix_time, cfg: dict) -> bool:
-    """Whether IMERG V07 Final covers the half hours of a fix."""
-    first = pd.Timestamp(cfg["rpb"]["first_date"])
-    return min(half_hours(fix_time, cfg["rpb"]["time_window"])) >= first
+    """Whether IMERG V07 Final covers the half hours of a fix
+    (``rpb.first_date`` to ``rpb.last_date``, both days included)."""
+    steps = half_hours(fix_time, cfg["rpb"]["time_window"])
+    if min(steps) < pd.Timestamp(cfg["rpb"]["first_date"]):
+        return False
+    last = cfg["rpb"].get("last_date")
+    return last is None or max(steps) < pd.Timestamp(last) + pd.Timedelta(days=1)
 
 
 def _fetch(job) -> str:

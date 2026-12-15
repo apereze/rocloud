@@ -29,7 +29,7 @@ Inputs, all available online:
 |---|---|---|
 | Best tracks | IBTrACS v04r01 (NCEI; NHC records), [doi:10.25921/82ty-9e16](https://doi.org/10.25921/82ty-9e16) | HTTPS, no account; files in `data/raw/tracks` |
 | Infrared imagery | GPM_MERGIR.1, NCEP/CPC 4 km merged IR, half hourly, 60°S-60°N, 1998 onwards ([doi:10.5067/P4HZB9N27EKU](https://doi.org/10.5067/P4HZB9N27EKU)) | NASA Earthdata (OPeNDAP), free account |
-| Precipitation (RPB) | GPM IMERG Final V07 half hourly, from June 2000 ([doi:10.5067/GPM/IMERG/3B-HH/07](https://doi.org/10.5067/GPM/IMERG/3B-HH/07)) | NASA Earthdata (OPeNDAP, DAP4), free account |
+| Precipitation (RPB) | GPM IMERG Final V07 half hourly, June 2000 to September 2025 ([doi:10.5067/GPM/IMERG/3B-HH/07](https://doi.org/10.5067/GPM/IMERG/3B-HH/07)) | NASA Earthdata (OPeNDAP, DAP4), free account |
 | Outer radius | computed (W06 profile, Pérez-Alarcón et al. 2021); 2000-2020 files of PA21 only in the regression | — |
 
 Earthdata credentials go in `~/.netrc` (Linux/WSL) and must never be committed.
