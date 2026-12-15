@@ -1,9 +1,12 @@
 A database for the outer sizes of tropical cyclones over the Middle Americas
 Version 3 (ROCLOUD 3.0.0), 1998-2025
-Authors: Adolfo Perez** & Christian Dominguez*.
+Authors: Adolfo Perez-Estrada(1), Christian Dominguez(2) & Felix Nieto-Garcia(3)
 
-* Universidad Nacional Autónoma de México (UNAM), Mexico City, Mexico
-** Posgrado en Ciencias de la Tierra, UNAM, Mexico City, Mexico
+(1) Posgrado en Ciencias de la Tierra, Universidad Nacional Autónoma de México
+    (UNAM), Mexico City, Mexico
+(2) Instituto de Ciencias de la Atmósfera y Cambio Climático (ICAyCC), UNAM,
+    Mexico City, Mexico
+(3) Universidad Nacional Autónoma de México (UNAM), Mexico City, Mexico
 
 822 storms (341 North Atlantic, 481 Eastern Pacific including 1 Central
 Pacific) and 21 635 fixes; ROCLOUD radii in 21 593 fixes (99.8 %), RPB in
@@ -22,12 +25,13 @@ They hold the location, maximum wind, central pressure, outer size by quadrant
 (ROCLOUD, from infrared cloud tops), shape metrics and size of the moderate
 precipitation by quadrant (RPB) of the tropical cyclones (TCs) of the North
 Atlantic and the Eastern Pacific whose tracks pass through the region of the
-Middle Americas, 1998-2025. A storm is included when at least 3 of its best-track fixes lie in
-130-60W, 10-35N; its whole track is kept, ending before its first fix north
-of 35N. A storm that crosses between basins is listed once, in the file of
-its identifier. Fixes are the 00, 06, 12 and 18 UTC records of the NHC best track
-(HURDAT2, read from IBTrACS v04r01) plus the special records at other hours
-(landfall, intensity maximum).
+Middle Americas, 1998-2025. A storm is included when at least 3 of its
+best-track fixes lie in 130-60W, 10-35N; its whole track is kept, ending
+before its first fix north of 35N. A storm that crosses between basins is
+listed once, in the file of its identifier. Fixes are the 00, 06, 12 and 18
+UTC records of the NHC best track (HURDAT2, read from IBTrACS v04r01) plus the
+special records at other hours (landfall, intensity maximum); the 3-hourly
+positions interpolated by IBTrACS are not used.
 
 FORMAT
 
@@ -35,7 +39,8 @@ Each storm starts with a header line, as in HURDAT2:
 
   AL012010,               ALEX,     32,
 
-  AL012010 : ATCF identifier (AL Atlantic, EP Eastern Pacific, CP Central Pacific)
+  AL012010 : ATCF identifier (AL Atlantic, EP Eastern Pacific,
+             CP Central Pacific)
   ALEX     : name
   32       : number of fix lines that follow
 
@@ -126,19 +131,25 @@ area of the four quadrant arcs.
 RPB. Pixels of GPM IMERG Final V07 with a mean rate >= 2.5 mm/h over the hour
 centred on the fix (two half-hourly fields) in the same window; external
 contours of more than 20 points that touch the area of the ROCLOUD radii (four
-geodesic arcs) (a rain region that touches it counts whole, as in 2.3); ITCZ removed as for ROCLOUD; radius
-by quadrant as for ROCLOUD, 0 for a quadrant without rain; the mean is that of
-the positive quadrant radii. IMERG V07 Final covers 2000-06-01 to 2025-09-30
-(its production ended there; V08 Final is not yet published): fixes outside
-those dates have no RPB (-9999).
+geodesic arcs; a rain region that touches it counts whole, as in 2.3); ITCZ
+removed as for ROCLOUD; radius by quadrant as for ROCLOUD, 0 for a quadrant
+without rain; the mean is that of the positive quadrant radii. IMERG V07
+Final covers 2000-06-01 to 2025-09-30 (its production ended there; V08 Final
+is not yet published): fixes outside those dates have no RPB (-9999).
 
-CHANGES WITH RESPECT TO VERSION 2.3 (Perez-Estrada & Dominguez, 2024)
+CHANGES WITH RESPECT TO VERSIONS 1 AND 2 OF THE DATASET (ROCLOUD 2.3)
 
-- 1998-2025 instead of 2000-2024 (v2); tracks from IBTrACS (NHC best track); r_out
-  computed from the wind profile for every year instead of read from files.
+Version 1 (2000-2020) is described in Perez-Estrada & Dominguez (2024);
+version 2 extended it to 2000-2024 with the same method.
+
+- 1998-2025 instead of 2000-2020 (version 1) or 2000-2024 (version 2); tracks
+  from IBTrACS (NHC best track); r_out computed from the wind profile for
+  every year instead of read from files.
 - Whole tracks up to 35N; windows around each fix instead of a fixed crop of
   0-40N, 130-10W.
 - Geodesic distances, circle and arcs (2.3: degrees x 111.1 km).
+- ITCZ band 0-10N, applied on the pixels, without the cut at 15.1N when the
+  search circle does not reach the band.
 - Inside rule for clouds that only touch the search circle.
 - Quadrants by azimuth (2.3: geographic boxes limited to 130-10W, 0-40N).
 - Empty quadrants take r_out; D over r_out; S over the convex hull.
