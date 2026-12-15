@@ -73,7 +73,7 @@ measured against 2.3 in `docs/v3/impacts.md`:
 `configs/experiments/legacy_v23.yaml` still reproduces the published 2.3
 database in the regression cases.
 
-## Mendeley Data, version 2 of the dataset
+## Mendeley Data, version 3 of the dataset
 
 New version of doi:10.17632/5bpzbwhynd (keeps the record; the new version gets
 its own DOI). Files: `NA_TCSize_1998_2025.dat`, `EP_TCSize_1998_2025.dat`,
@@ -82,7 +82,7 @@ its own DOI). Files: `NA_TCSize_1998_2025.dat`, `EP_TCSize_1998_2025.dat`,
 > Six-hourly outer size of North Atlantic and Eastern Pacific tropical cyclones
 > over the Middle Americas, 1998-2025, from infrared cloud tops (ROCLOUD) and
 > moderate precipitation (RPB), with asymmetry, dispersion and solidity.
-> Version 2 of the dataset is produced with ROCLOUD 3.0.0 ([Zenodo DOI]); see
-> README.txt for the format and the changes with respect to version 1.
+> Version 3 of the dataset is produced with ROCLOUD 3.0.0 ([Zenodo DOI]); see
+> README.txt for the format and the changes with respect to versions 1 and 2.
 
-License as version 1 (CC BY-NC 4.0).
+License as the earlier versions (CC BY-NC 4.0).
