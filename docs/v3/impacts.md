@@ -681,7 +681,17 @@ in 2.3 (latitudes 6.5-34.8N) and 2 385 only in version 3 (whole tracks).
 Rp keeps the 2.3 values without bias (r = 0.87): the changes of V1-V7 move
 single fixes (Patricia, Debby 2012 north of 25N) but not the sample. A changes
 most (quadrants by azimuth and filled empty quadrants), S rises by 0.17 (convex
-hull of all the clouds, V5) and RPB scatters around the 2.3 values (V8). Why 6
-storms of 2.3 are not in version 3, and the 103 new ones, is to be listed per
-storm before the article.
+hull of all the clouds, V5) and RPB scatters around the 2.3 values (V8). Of the 6 storms of 2.3 that are not in version 3, two are the same
+system under another identifier, now read as one whole track from IBTrACS:
+EP222016 (the Pacific part of Otto, AL162016) and EP112010 (Eleven-E, which
+became Hermine, AL102010). The other four (Andrea 2007, Alvin 2013, Guillermo
+2015, Polo 2008) do not pass the selection with the IBTrACS fixes; probably
+fewer than 3 fixes inside 10-35N, 130-60W for the three Pacific storms, which
+stay near or south of 10N, and for Andrea a track that starts north of 35N and
+is cut whole (not verified fix by fix). The 103 new storms of 2000-2020 meet the selection of the box but
+were not in the 2.3 lists: 14 never passed depression stage and 46 reached
+hurricane intensity, many of them Atlantic storms that recurve near Bermuda
+(e.g. AL112010) without approaching the Middle Americas. The selection of the
+box is kept (it is the one reported in the article); users who need the storms
+that affected the region filter by position.
 

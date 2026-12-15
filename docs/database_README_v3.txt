@@ -6,8 +6,8 @@ Universidad Nacional Autónoma de México (UNAM), Mexico City, Mexico
 822 storms (341 North Atlantic, 481 Eastern Pacific including 1 Central
 Pacific) and 21 635 fixes; ROCLOUD radii in 21 593 fixes (99.8 %), RPB in
 17 084 of the 20 143 fixes with IMERG V07 Final coverage.
-[TO CONFIRM before publishing: Zenodo DOI of the software, download date of
-the IBTrACS v04r01 files]
+IBTrACS v04r01 basin files downloaded on 2026-12-14.
+[TO CONFIRM before publishing: Zenodo DOI of the software]
 
 CONTENT
 
@@ -19,8 +19,8 @@ Two fixed-width text files, one per basin:
 They hold the location, maximum wind, central pressure, outer size by quadrant
 (ROCLOUD, from infrared cloud tops), shape metrics and size of the moderate
 precipitation by quadrant (RPB) of the tropical cyclones (TCs) of the North
-Atlantic and the Eastern Pacific that affected the Middle Americas from 1998
-to 2025. A storm is included when at least 3 of its best-track fixes lie in
+Atlantic and the Eastern Pacific whose tracks pass through the region of the
+Middle Americas, 1998-2025. A storm is included when at least 3 of its best-track fixes lie in
 130-60W, 10-35N; its whole track is kept, ending before its first fix north
 of 35N. A storm that crosses between basins is listed once, in the file of
 its identifier. Fixes are the 00, 06, 12 and 18 UTC records of the NHC best track
@@ -95,11 +95,31 @@ search circle reaches the band. The radius of a quadrant is the geodesic
 distance from the centre to the farthest cloud vertex whose geodesic azimuth
 falls in the quadrant; a quadrant without cloud takes r_out (letter W).
 
-Shape metrics (Zick & Matyas, 2016; Zhou & Matyas, 2021):
-  A = (Rmax - Rmin) / Rmax over the four quadrant radii;
-  D = sum over clouds of (A_i / A_total) (r_centroid,i / r_out); D can exceed
-      1 when most of the cloud area lies beyond r_out;
-  S = total cloud area / area of the convex hull of all the clouds of the fix.
+Rp is the mean of the four quadrant radii (empty quadrants included with
+r_out). Shape metrics (Zick & Matyas, 2016; Zhou & Matyas, 2021), from the
+clouds kept for the fix:
+
+  A = (Rmax - Rmin) / Rmax over the four quadrant radii, 0 to 1. Imbalance of
+      the outermost cloud extent between quadrants (not of cloud area).
+  D = sum over clouds i of (a_i / sum a) (d_i / r_out), with a_i the geodesic
+      area of cloud i and d_i the geodesic distance from the centre to its
+      centroid. Area-weighted mean distance of the cloud mass, in units of
+      r_out: D > 1 when most of the cloud area lies beyond r_out. It does not
+      describe the azimuthal distribution.
+  S = sum of a_i / area of the convex hull of all the clouds of the fix
+      (Lambert azimuthal equal-area projection centred on the fix), 0 to 1.
+      Compactness: near 1 for one compact cloud mass, low for separate bands
+      or scattered clouds.
+
+Notes for users. (1) A quadrant without cloud takes r_out, which is usually
+larger than the cloud radii (medians 742 and 620 km): an empty quadrant raises
+Rp and changes A, and a fix without any cloud (origin WWWW) has Rp = r_out and
+A = 0, which does not mean symmetry. Use the last column to keep only cloud
+radii (C) when the cloud size itself is studied. (2) r_out depends only on the
+maximum wind and the latitude, so D carries part of that dependence through
+its denominator. (3) D and S are -9999 when the fix has no cloud. (4) S of
+version 3 is not comparable with S of version 2.3, whose denominator was the
+area of the four quadrant arcs.
 
 RPB. Pixels of GPM IMERG Final V07 with a mean rate >= 2.5 mm/h over the hour
 centred on the fix (two half-hourly fields) in the same window; external

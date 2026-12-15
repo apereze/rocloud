@@ -45,7 +45,8 @@ sample; from V2 on, a larger sample (a whole season per basin) should be added.
   the half hour are stored at the time of their image, so they look missing.
 - One process pool per storm logs in to Earthdata again for every storm; reuse
   the pool across storms.
-- List per storm the 6 storms of 2.3 not in version 3 and the 103 new storms of
-  2000-2020 (selection with IBTrACS fixes).
+- Storms whose track starts north of 35N and then moves south lose the whole
+  track with the cut at the first fix north of 35N (probably Andrea 2007); decide
+  whether the cut should apply only after the storm has been in the box.
 - `n_edge_clouds` as a column of the database; a log line for window mode
   instead of "0 images".
