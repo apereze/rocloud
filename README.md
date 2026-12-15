@@ -36,10 +36,12 @@ Inputs, all available online:
 
 Earthdata credentials go in `~/.netrc` (Linux/WSL) and must never be committed.
 
-Output: the ROCLOUD 2.3 database (2000-2020) is published on Mendeley Data,
-[doi:10.17632/5bpzbwhynd.1](https://doi.org/10.17632/5bpzbwhynd.1), under CC BY-NC 4.0.
-Each ROCLOUD 3 release of the database will be archived on Zenodo with its own DOI.
-Archived data are kept indefinitely; there is no deletion date.
+Output: the database is published on Mendeley Data. Version 3 (ROCLOUD 3.0.0,
+1998-2025): [doi:10.17632/5bpzbwhynd.3](https://doi.org/10.17632/5bpzbwhynd.3),
+CC BY 4.0. Version 1 (ROCLOUD 2.3, 2000-2020):
+[doi:10.17632/5bpzbwhynd.1](https://doi.org/10.17632/5bpzbwhynd.1), CC BY-NC 4.0.
+The software of each release is archived on Zenodo
+([doi:10.5281/zenodo.25255323](https://doi.org/10.5281/zenodo.25255323)).
 
 Data contacts: Adolfo Perez-Estrada, apereze@atmosfera.unam.mx (UNAM) and
 aperezest@icloud.com (external).
@@ -105,6 +107,9 @@ the method is implemented is explained in [docs/architecture.md](docs/architectu
 - Perez-Estrada, A., C. Dominguez, and F. Nieto-Garcia, 2024: A database for the
   outer sizes of tropical cyclones over the Middle Americas (V1). Mendeley Data,
   https://doi.org/10.17632/5bpzbwhynd.1
+- Perez-Estrada, A., C. Dominguez, and F. Nieto-Garcia, 2026: A database for the
+  outer sizes of tropical cyclones over the Middle Americas (V3, 1998-2025).
+  Mendeley Data, https://doi.org/10.17632/5bpzbwhynd.3
 
 ## Contributing
 
@@ -140,7 +145,8 @@ before every commit that touches `src/` and before every tag.
 
 ## License
 
-Code: MIT, see [LICENSE](LICENSE). Published database: CC BY-NC 4.0.
+Code: MIT, see [LICENSE](LICENSE). Database: CC BY 4.0 (version 3); version 1 was
+published under CC BY-NC 4.0.
 
 ## Acknowledgments
 

@@ -14,9 +14,17 @@ All notable changes to this project are documented here. The format follows
 - Software DOI (10.5281/zenodo.25255323) in the README, `CITATION.cff` and the
   database README.
 
+- Database version 3 on Mendeley Data (doi:10.17632/5bpzbwhynd.3, CC BY 4.0)
+  in the README and `CITATION.cff`.
+
 ### Removed
 
 - `docs/v3/roadmap.md` and `docs/v3/release.md` (working plans of 3.0.0).
+- One-off diagnostics of the construction of 3.0.0: `scripts/compare_ir_crop.py`,
+  `scripts/count_invalid_polygons.py`, `scripts/inspect_imerg.py`,
+  `scripts/inspect_mergir_grid.py`, `scripts/test_imerg_access.py`, and the
+  experiments `configs/experiments/rpb_half_hour.yaml` and
+  `rpb_three_hours.yaml` (time windows of RPB measured and not adopted).
 
 ## [3.0.0] - 2026-12-15
 

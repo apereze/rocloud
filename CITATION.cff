@@ -55,6 +55,20 @@ references:
     doi: 10.17632/5bpzbwhynd.1
   - type: dataset
     authors:
+      - family-names: Perez-Estrada
+        given-names: Adolfo
+      - family-names: Dominguez
+        given-names: Christian
+      - family-names: Nieto-Garcia
+        given-names: Felix
+    title: "A database for the outer sizes of tropical cyclones over the Middle Americas"
+    publisher:
+      name: Mendeley Data
+    version: "3"
+    year: 2026
+    doi: 10.17632/5bpzbwhynd.3
+  - type: dataset
+    authors:
       - family-names: Janowiak
         given-names: John
       - family-names: Joyce
