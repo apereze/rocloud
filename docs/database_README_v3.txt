@@ -12,7 +12,7 @@ Authors: Adolfo Perez-Estrada(1), Christian Dominguez(2) & Felix Nieto-Garcia(3)
 Pacific) and 21 635 fixes; ROCLOUD radii in 21 593 fixes (99.8 %), RPB in
 17 084 of the 20 143 fixes with IMERG V07 Final coverage.
 IBTrACS v04r01 basin files downloaded on 2026-12-14.
-Software DOI: [to confirm]
+Software DOI: https://doi.org/10.5281/zenodo.25255323
 
 CONTENT
 
@@ -161,7 +161,7 @@ version 2 extended it to 2000-2024 with the same method.
 
 SOFTWARE
 
-ROCLOUD 3.0.0, https://github.com/apereze/rocloud, [Zenodo DOI].
+ROCLOUD 3.0.0, https://github.com/apereze/rocloud, https://doi.org/10.5281/zenodo.25255323
 
 REFERENCES
 

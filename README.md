@@ -1,5 +1,7 @@
 # ROCLOUD: Radius of the Outermost CLOUD of tropical cyclones
 
+[![DOI](https://zenodo.org/badge/github/1487369051.svg)](https://doi.org/10.5281/zenodo.25255323)
+
 ROCLOUD estimates the outer size of a tropical cyclone (TC) from the extent of its
 cloud bands. For every best-track fix it reads the NCEP/CPC GPM MERGIR 4 km
 infrared image, keeps the cold cloud tops (Tb < 233 K, area ≥ 800 km²) that
@@ -18,8 +20,8 @@ quadrants by azimuth, and the radius of the precipitation band (RPB) from IMERG 
 
 > **Status.** ROCLOUD 3.0.0 (`configs/default.yaml`) produced the version 3
 > database, 1998-2025 (822 storms, 21 635 fixes; format and method in
-> [docs/database_README_v3.txt](docs/database_README_v3.txt)). Each change of
-> method is measured against 2.3 in [docs/v3/impacts.md](docs/v3/impacts.md).
+> [docs/database_README_v3.txt](docs/database_README_v3.txt)). What changed from
+> 2.3 and how much it matters: [docs/v3/impacts.md](docs/v3/impacts.md).
 
 ## Data
 
@@ -95,6 +97,8 @@ the method is implemented is explained in [docs/architecture.md](docs/architectu
 
 ## Publications
 
+- Perez-Estrada, A., C. Dominguez, and F. Nieto-Garcia, 2026: ROCLOUD 3.0.0
+  (software). Zenodo, https://doi.org/10.5281/zenodo.25255323
 - Perez-Estrada, A., and C. Dominguez, 2024: A database for the outer sizes of
   tropical cyclones over the Middle Americas. *Data in Brief*, **57**, 111179,
   https://doi.org/10.1016/j.dib.2024.111179

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- `docs/v3/impacts.md` rewritten as a summary for users (what changed from
+  2.3, why, and how much it matters); the step-by-step record stays in the
+  history of the repository and in the archive of 3.0.0 on Zenodo.
+- Software DOI (10.5281/zenodo.25255323) in the README, `CITATION.cff` and the
+  database README.
+
+### Removed
+
+- `docs/v3/roadmap.md` and `docs/v3/release.md` (working plans of 3.0.0).
+
 ## [3.0.0] - 2026-12-15
 
 ROCLOUD 3: whole IBTrACS tracks (1998-2025, storms with at least 3 fixes in

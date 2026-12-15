@@ -5,6 +5,7 @@ type: software
 version: 3.0.0
 date-released: 2026-12-15
 license: MIT
+doi: 10.5281/zenodo.25255323
 repository-code: "https://github.com/apereze/rocloud"
 authors:
   - family-names: Perez-Estrada
