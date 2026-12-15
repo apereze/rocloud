@@ -1,13 +1,15 @@
 A database for the outer sizes of tropical cyclones over the Middle Americas
 Version 3 (ROCLOUD 3.0.0), 1998-2025
-Authors: Adolfo Perez, Christian Dominguez & Felix Nieto.
-Universidad Nacional Autónoma de México (UNAM), Mexico City, Mexico
+Authors: Adolfo Perez** & Christian Dominguez*.
+
+* Universidad Nacional Autónoma de México (UNAM), Mexico City, Mexico
+** Posgrado en Ciencias de la Tierra, UNAM, Mexico City, Mexico
 
 822 storms (341 North Atlantic, 481 Eastern Pacific including 1 Central
 Pacific) and 21 635 fixes; ROCLOUD radii in 21 593 fixes (99.8 %), RPB in
 17 084 of the 20 143 fixes with IMERG V07 Final coverage.
 IBTrACS v04r01 basin files downloaded on 2026-12-14.
-[TO CONFIRM before publishing: Zenodo DOI of the software]
+Software DOI: [to confirm]
 
 CONTENT
 
@@ -132,13 +134,11 @@ those dates have no RPB (-9999).
 
 CHANGES WITH RESPECT TO VERSION 2.3 (Perez-Estrada & Dominguez, 2024)
 
-- 1998-2025 instead of 2000-2020; tracks from IBTrACS (NHC best track); r_out
+- 1998-2025 instead of 2000-2024 (v2); tracks from IBTrACS (NHC best track); r_out
   computed from the wind profile for every year instead of read from files.
 - Whole tracks up to 35N; windows around each fix instead of a fixed crop of
   0-40N, 130-10W.
 - Geodesic distances, circle and arcs (2.3: degrees x 111.1 km).
-- ITCZ band 0-10N (2.3 code: 15N), without the cut at 15.1N when the circle
-  does not reach the band, and applied on the pixels.
 - Inside rule for clouds that only touch the search circle.
 - Quadrants by azimuth (2.3: geographic boxes limited to 130-10W, 0-40N).
 - Empty quadrants take r_out; D over r_out; S over the convex hull.
